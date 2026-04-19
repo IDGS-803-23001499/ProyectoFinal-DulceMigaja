@@ -1,0 +1,425 @@
+{% extends "layout.html" %}
+
+{% block container %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/productos.css') }}">
+{% endblock %}
+
+<div class="db-topbar anim">
+  <div>
+    <div class="db-page-title">
+      <animated-icons src="/static/icons/product-64f0cb11.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="50" width="50"></animated-icons>
+      Catálogo de Productos
+    </div>
+    <div class="db-breadcrumb">Inicio <span>›</span> Catálogo <span>›</span> Productos</div>
+  </div>
+  <a href="?modal=nuevo" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;">
+    <animated-icons src="/static/icons/plus-0c38d9a8.json" trigger="loop"
+      attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+      height="30" width="30"></animated-icons>
+    Nuevo Producto
+  </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+    <div class="alert alert-{{ 'success' if cat == 'success' else ('warning' if cat == 'warning' else 'danger') }}">
+      {{ msg }}
+      <button onclick="this.parentElement.remove()"
+              style="background:none;border:none;cursor:pointer;font-size: var(--text-md);color:inherit;">✕</button>
+    </div>
+  {% endfor %}
+{% endwith %}
+
+<div class="p-stats anim anim-1">
+  <div class="p-stat">
+    <div class="p-stat-icon brown">
+      <animated-icons src="/static/icons/product-64f0cb11.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons>
+    </div>
+    <div>
+      <div class="p-stat-val">{{ total }}</div>
+      <div class="p-stat-lbl">Productos Registrados</div>
+    </div>
+  </div>
+  <div class="p-stat">
+    <div class="p-stat-icon green">
+      <animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons>
+    </div>
+    <div>
+      <div class="p-stat-val">{{ total_activos }}</div>
+      <div class="p-stat-lbl">Activos</div>
+    </div>
+  </div>
+  <div class="p-stat">
+    <div class="p-stat-icon rust">
+      <animated-icons src="/static/icons/minus-8e4bd16d.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons>
+    </div>
+    <div>
+      <div class="p-stat-val">{{ total_inactivos }}</div>
+      <div class="p-stat-lbl">Inactivos</div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar anim anim-2">
+  <div class="search-wrap">
+    <span class="search-icon">
+      <animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons>
+    </span>
+    <input type="text"
+           id="searchInput"
+           placeholder="Buscar por nombre o descripción…"
+           autocomplete="off"
+           oninput="filterTable()">
+  </div>
+  <select id="filterEstatus" class="filter-select" onchange="filterTable()">
+    <option value="">Todos los estatus</option>
+    <option value="activo">Activos</option>
+    <option value="inactivo">Inactivos</option>
+  </select>
+  <span class="pag-info" style="font-size: var(--text-xs);color:var(--brown-lt);font-weight:600;">
+    <span id="visibleCount">{{ total }}</span> producto{{ 's' if total != 1 else '' }}
+  </span>
+</div>
+
+<div class="table-card anim anim-3">
+  <table id="productosTable">
+    <thead>
+      <tr>
+        <th style="width:44px;">#</th>
+        <th style="width:56px;">Foto</th>
+        <th>Producto</th>
+        <th>Precio Venta</th>
+        <th>Recetas</th>
+        <th>Estatus</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in productos %}
+      <tr data-nombre="{{ p.nombre | lower }}"
+          data-desc="{{ (p.descripcion or '') | lower }}"
+          data-estatus="{{ p.estatus }}">
+
+        <td style="color:var(--brown-lt);font-size: var(--text-xs);">
+          <span class="row-num">{{ loop.index }}</span>
+        </td>
+
+        <td class="td-img">
+          {% if p.imagen_url %}
+            <img src="{{ url_for('static', filename=p.imagen_url) }}"
+                 alt="{{ p.nombre | e }}"
+                 class="prod-thumb"
+                 loading="lazy">
+          {% else %}
+            <div class="prod-thumb-placeholder">🥐</div>
+          {% endif %}
+        </td>
+
+        <td>
+          <div class="prod-cell">
+            <div>
+              <div class="prod-name">{{ p.nombre }}</div>
+              {% if p.descripcion %}
+                <div class="prod-desc">{{ p.descripcion }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+
+        <td><span class="precio-chip">${{ "%.2f"|format(p.precio_venta) }}</span></td>
+
+        <td>
+          {% set n = p.recetas|length %}
+          {% if n > 0 %}
+            <span style="font-size: var(--text-base);font-weight:700;color:var(--brown)">
+              {{ n }} receta{{ 's' if n > 1 else '' }}
+            </span>
+          {% else %}
+            <span style="color:var(--brown-lt);font-size: var(--text-base)">Sin recetas</span>
+          {% endif %}
+        </td>
+
+        <td>
+          <span class="badge {% if p.estatus=='activo' %}badge-active{% else %}badge-inactive{% endif %}">
+            {{ 'Activo' if p.estatus=='activo' else 'Inactivo' }}
+          </span>
+        </td>
+
+        <td>
+          <div class="actions-cell">
+            <a href="?modal=editar&id={{ p.id_producto }}"
+               class="btn btn-outline btn-sm btn-icon" title="Editar">
+              <animated-icons src="/static/icons/edit-0c38d9a8.json" trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+            </a>
+
+            <button class="btn btn-outline btn-sm btn-icon"
+                    title="{{ 'Desactivar' if p.estatus=='activo' else 'Activar' }}"
+                    onclick="abrirToggleProd({{ p.id_producto }}, '{{ p.nombre|replace("'","\\'")|replace('"','\\"') }}', '{{ p.estatus }}')">
+              {% if p.estatus == 'activo' %}
+              <animated-icons src="/static/icons/minus-8e4bd16d.json" trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+              {% else %}
+              <animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+              {% endif %}
+            </button>
+
+            <button type="button"
+                    class="btn btn-outline btn-sm btn-icon btn-img"
+                    title="{{ 'Cambiar imagen' if p.imagen_url else 'Subir imagen' }}"
+                    data-id="{{ p.id_producto }}"
+                    data-nombre="{{ p.nombre | e }}"
+                    data-url="{{ url_for('static', filename=p.imagen_url) if p.imagen_url else '' }}"
+                    onclick="abrirModalImagen(this.dataset.id, this.dataset.nombre, this.dataset.url)">
+              <animated-icons
+                src="/static/icons/camera-46faf108.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" style="text-align:center;padding:40px;color:var(--brown-lt);">
+          No hay productos registrados.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div id="paginador-wrap" class="paginador" style="display:none;">
+    <div id="pag-info" class="pag-info"></div>
+    <div id="pag-controles" class="pag-controles"></div>
+  </div>
+
+</div>
+
+<div class="modal-overlay {% if request.args.get('modal')=='nuevo' %}open{% endif %}" id="modal-nuevo">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;">
+        <animated-icons src="/static/icons/plus-0c38d9a8.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Nuevo Producto
+      </h2>
+      <a href="{{ url_for('productos_bp.index_productos') }}" class="modal-close-link">✕</a>
+    </div>
+    <form method="POST"
+          action="{{ url_for('productos_bp.productos_nuevo') }}"
+          enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-grid">
+
+          <div class="form-group full">
+            <label class="form-label">Nombre *</label>
+            <input type="text" name="nombre" class="form-input"
+                   placeholder="Ej. Concha de Vainilla" required maxlength="120">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Precio de Venta ($) *</label>
+            <input type="number" name="precio_venta" class="form-input"
+                   placeholder="0.00" min="0.01" step="0.01" required>
+            <span class="form-hint">Precio unitario al público</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Imagen del Producto</label>
+            <input type="file" name="imagen" class="form-input"
+                   accept=".jpg,.jpeg,.png,.webp">
+            <span class="form-hint">JPG, PNG o WebP · máx. 3 MB (opcional)</span>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Descripción</label>
+            <textarea name="descripcion" class="form-textarea"
+                      placeholder="Descripción breve del producto…"></textarea>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('productos_bp.index_productos') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;">
+          <animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+            height="30" width="30"></animated-icons>
+          Guardar Producto
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% set edit_id = request.args.get('id', 0)|int %}
+{% set prod_edit = namespace(obj=None) %}
+{% for p in productos %}
+  {% if p.id_producto == edit_id %}{% set prod_edit.obj = p %}{% endif %}
+{% endfor %}
+
+<div class="modal-overlay {% if request.args.get('modal')=='editar' and prod_edit.obj %}open{% endif %}" id="modal-editar">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;">
+        <animated-icons src="/static/icons/edit-0c38d9a8.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Editar Producto
+      </h2>
+      <a href="{{ url_for('productos_bp.index_productos') }}" class="modal-close-link">✕</a>
+    </div>
+
+    {% if prod_edit.obj %}{% set pe = prod_edit.obj %}
+    <form method="POST"
+          action="{{ url_for('productos_bp.productos_editar', id_producto=pe.id_producto) }}"
+          enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-grid">
+
+          <div class="form-group full">
+            <label class="form-label">Nombre *</label>
+            <input type="text" name="nombre" class="form-input"
+                   value="{{ pe.nombre }}" required maxlength="120">
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Precio de Venta ($) *</label>
+            <input type="number" name="precio_venta" class="form-input"
+                   value="{{ pe.precio_venta }}" min="0.01" step="0.01" required>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Descripción</label>
+            <textarea name="descripcion" class="form-textarea">{{ pe.descripcion or '' }}</textarea>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('productos_bp.index_productos') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;">
+          <animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+            height="22" width="22"></animated-icons>
+          Guardar Cambios
+        </button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-toggle-prod">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header" id="toggle-prod-header" style="background:var(--rust);">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;">
+        <span id="toggle-prod-icon"></span>
+        <span id="toggle-prod-title">Desactivar Producto</span>
+      </h2>
+      <button type="button" onclick="cerrarToggleProd()"
+              style="background:rgba(255,255,255,.15);border:none;cursor:pointer;
+                     color:var(--cream);font-size: var(--text-md);width:28px;height:28px;
+                     border-radius:6px;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <form id="form-toggle-prod" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="padding:28px 26px 10px;text-align:center;">
+        <p id="toggle-prod-msg"
+           style="font-size: var(--text-base);color:var(--brown-dk);line-height:1.7;margin:0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="cerrarToggleProd()">Cancelar</button>
+        <button type="submit" id="toggle-prod-btn" class="btn btn-danger"
+                style="display:inline-flex;align-items:center;gap:6px;">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalImagen">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header" style="background:var(--brown-dk);">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;">
+        <animated-icons
+          src="/static/icons/camera-46faf108.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#FFFFFF","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Imagen del Producto
+      </h2>
+      <button type="button" onclick="cerrarModalImagen()" class="modal-close-link"
+              style="background:rgba(255,255,255,.15);border:none;cursor:pointer;">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="img-nombre-prod"
+         style="font-weight:700;color:var(--brown-dk);margin:0 0 14px;font-size: var(--text-md);"></p>
+      <div style="text-align:center;margin-bottom:18px; align-items: center; justify-content: center; display: flex; flex-direction: column; gap: 12px;">
+        <img id="img-preview-actual" src="" alt="Vista previa"
+             style="max-width:100%;max-height:200px;border-radius:10px;
+                    border:2px solid var(--tan);display:none;object-fit:cover;">
+        <div id="img-sin-imagen"
+             style="background:var(--warm-bg);border:2px dashed var(--tan);
+                    border-radius:10px;padding:36px 20px;
+                    color:var(--brown-lt);font-size: var(--text-base);font-weight:600;">
+          Sin imagen
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nueva imagen (JPG / PNG / WebP · máx. 3 MB)</label>
+        <input type="file" id="img-input" name="imagen"
+               accept=".jpg,.jpeg,.png,.webp"
+               class="form-input"
+               onchange="previewImagen(this)">
+      </div>
+      <div id="img-error"
+           style="color:#dc2626;font-size: var(--text-xs);margin-top:6px;display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btn-quitar-img" onclick="quitarImagen()"
+              style="display:none;color:#dc2626;border:1.5px solid #dc2626;
+                     background:transparent;border-radius:8px;padding:8px 16px;
+                     font-family:'Lato',sans-serif;font-size: var(--text-sm);
+                     font-weight:700;cursor:pointer;align-items:center;gap:6px;">
+        <animated-icons src="/static/icons/from-deleted-3b251ac0.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Quitar imagen
+      </button>
+      <button type="button" class="btn btn-outline" onclick="cerrarModalImagen()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="subirImagen()"
+              style="display:inline-flex;align-items:center;gap:6px;">
+        <animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Guardar imagen
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/productos.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+{% endblock %}
+
+{% block container %}
+
+<div class="login-page">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="login-left">
+    <div class="brand-logo-area">
+      <div class="brand-logo-placeholder">🥐</div>
+      <div>
+        <div class="brand-name">Dulce Migaja</div>
+        <div class="brand-tagline">Sistema de Gestión</div>
+      </div>
+    </div>
+
+    <h1 class="welcome-heading">
+      Bienvenido<br>de nuevo
+    </h1>
+    <p class="welcome-sub">
+      Administra tu panadería desde un solo lugar: inventarios, recetas, producción y más.
+    </p>
+
+    <div class="feature-pills">
+      <div class="feature-pill">
+        <div class="pill-icon"><animated-icons
+            src="/static/icons/grocery-d2653a36.json"
+            trigger="loop"
+            attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+            height="30" width="30"></animated-icons></div> Control de Materias Primas
+      </div>
+      <div class="feature-pill">
+        <div class="pill-icon"><animated-icons
+            src="/static/icons/newspaper-b3a68157.json"
+            trigger="loop"
+            attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+            height="30" width="30"></animated-icons></div> Gestión de Recetas
+      </div>
+      <div class="feature-pill">
+        <div class="pill-icon"><animated-icons
+            src="/static/icons/setup-eb758eaf.json"
+            trigger="loop"
+            attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+            height="30" width="30"></animated-icons></div> Seguimiento de Producción
+      </div>
+      <div class="feature-pill">
+        <div class="pill-icon"><animated-icons
+            src="/static/icons/report-v2-1869947d.json"
+            trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+            height="30" width="30"></animated-icons></div> Dashboard en Tiempo Real
+      </div>
+    </div>
+  </div>
+
+  <div class="login-divider"></div>
+
+  <div class="login-right">
+    <div class="login-card">
+      <div class="card-greeting ">Inicia sesión</div>
+      <div class="card-sub">Ingresa tus credenciales para continuar</div>
+
+      <form action="" method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="login-form-group">
+          {{ form.usuario.label(class="login-label") }}
+          <div class="login-input-wrap">
+            <span class="l-icon"><animated-icons
+                src="/static/icons/user-profile-defd54f5.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons></span>
+            {{ form.usuario(class="", placeholder="Usuario", autocomplete="username") }}
+          </div>
+          {% if form.usuario.errors %}
+          {% for e in form.usuario.errors %}
+          <div class="field-error">⚠ {{ e }}</div>
+          {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="login-form-group">
+          {{ form.password.label(class="login-label") }}
+          <div class="login-input-wrap">
+            <span class="l-icon"><animated-icons
+                src="/static/icons/lock-926b8ba3.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons></span>
+            {{ form.password(class="", placeholder="••••••••", autocomplete="current-password") }}
+          </div>
+          {% if form.password.errors %}
+          {% for e in form.password.errors %}
+          <div class="field-error">⚠ {{ e }}</div>
+          {% endfor %}
+          {% endif %}
+        </div>
+
+        <div style="display:flex;justify-content:center;margin:14px 0 4px;">
+          <div class="g-recaptcha" data-sitekey="{{ config.RECAPTCHA_SITE_KEY }}"></div>
+        </div>
+        <div id="login-captcha-error" style="display:none;color:#9c3a1a;font-size:0.82rem;text-align:center;margin-bottom:6px;"></div>
+        <button type="submit" class="btn-login">
+                  Iniciar Sesión <animated-icons
+          src="/static/icons/exit-6e09845f.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30"
+          width="30"
+        ></animated-icons>
+        </button>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}
+{% endblock %}

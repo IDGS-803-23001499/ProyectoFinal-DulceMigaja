@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/proveedores_confirmar_toggle.css') }}">
+{% endblock %}
+
+{% block container %}
+
+<div class="confirm-wrap">
+
+  {% if prov.estatus == 'activo' %}
+  <div class="confirm-header hdr-danger">
+    <span class="icon">🚫</span>
+    <h2>Desactivar Proveedor</h2>
+  </div>
+  {% else %}
+  <div class="confirm-header hdr-success">
+    <span class="icon">✅</span>
+    <h2>Activar Proveedor</h2>
+  </div>
+  {% endif %}
+
+  <div class="confirm-body">
+    <p>
+      {% if prov.estatus == 'activo' %}
+        El proveedor <strong>{{ prov.nombre }}</strong> quedará inactivo y no
+        podrá seleccionarse en nuevas compras.<br>El historial de compras se conserva.
+      {% else %}
+        El proveedor <strong>{{ prov.nombre }}</strong> volverá a estar disponible
+        para registrar compras.
+      {% endif %}
+    </p>
+
+    <div class="confirm-actions">
+      <a href="{{ url_for('proveedores.index_proveedores') }}"
+         class="btn btn-outline">Cancelar</a>
+
+      <form method="POST"
+            action="{{ url_for('proveedores.proveedores_toggle', id_proveedor=prov.id_proveedor) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if prov.estatus == 'activo' %}
+        <button type="submit" class="btn btn-danger">🚫 Sí, desactivar</button>
+        {% else %}
+        <button type="submit" class="btn btn-primary">✅ Sí, activar</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

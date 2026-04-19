@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% block title %}Pedir una Caja de Pan{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pedidos_catalogo.css') }}">
+{% endblock %}
+
+{% block container %}
+<div class="ol-page">
+
+  <div class="ol-hero">
+    <div class="ol-hero-text">
+      <h1>Pedir Cajas de Pan</h1>
+      <p>Arma cada caja paso a paso y agrégala a tu pedido. Puedes pedir todas las que quieras.</p>
+    </div>
+    <a href="{{ url_for('pedidos.mis_pedidos') }}"
+       style="background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3);
+              border-radius:12px; padding:10px 18px; color:#fff; text-decoration:none; font-weight:700; font-size: var(--text-sm);">
+      📋 Mis Pedidos
+    </a>
+  </div>
+
+  <div class="steps-bar" id="stepsBar">
+    <div class="step active" id="step1-ind"><div class="step-num">1</div> Tamaño de charola</div>
+    <div class="step"        id="step2-ind"><div class="step-num">2</div> Tipo de caja</div>
+    <div class="step"        id="step3-ind"><div class="step-num">3</div> Elige los panes</div>
+  </div>
+
+  <div class="section-card" id="paso1">
+    <div class="section-title"> Paso 1 — ¿Qué tamaño de charola quieres?</div>
+    <div class="size-grid">
+      {% set size_icons = ['🧺', '📦', '🎁'] %}
+      {% for t in tamanios %}
+      <div class="size-card" id="scard-{{ t.id_tamanio }}"
+           onclick="elegirTamanio({{ t.id_tamanio }}, {{ t.capacidad }}, '{{ t.nombre }}')">
+        <div class="ico">{{ size_icons[loop.index0 % 3] }}</div>
+        <div class="nom">{{ t.nombre }}</div>
+        <div class="cap">{{ t.capacidad }} panes</div>
+        {% if t.descripcion %}<div class="desc">{{ t.descripcion }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="section-card hidden" id="paso2">
+    <div class="section-title">Paso 2 — ¿Cómo quieres tu caja?</div>
+    <div class="tipo-grid" id="tipoGrid">
+      <div class="tipo-card" id="tcard-simple" onclick="elegirTipo('simple')">
+        <div>
+          <div class="tipo-nom">Caja Simple</div>
+          <div class="tipo-desc">Un solo tipo de pan en toda la charola.</div>
+        </div>
+      </div>
+      <div class="tipo-card" id="tcard-mixta" onclick="elegirTipo('mixta')">
+        <div>
+          <div class="tipo-nom">Caja Mixta</div>
+          <div class="tipo-desc">Dos tipos de pan, la mitad de cada uno.</div>
+        </div>
+      </div>
+      <div class="tipo-card hidden" id="tcard-triple" onclick="elegirTipo('triple')">
+        <div>
+          <div class="tipo-nom">Caja Triple</div>
+          <div class="tipo-desc">Tres tipos distintos, 4 piezas de cada uno.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card hidden" id="paso3">
+    <div class="section-title" id="paso3-titulo">Paso 3 — Elige tu pan</div>
+
+    <div class="piezas-bar" id="piezasBar" style="margin-bottom:16px;">
+      <span id="piezasTexto">—</span>
+      <div class="piezas-progress"><div class="piezas-fill" id="piezasFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="ol-toolbar">
+      <div class="ol-search-wrap">
+        <span class="ol-search-icon">🔍</span>
+        <input type="text" placeholder="Buscar pan..." oninput="filtrar(this.value)">
+      </div>
+    </div>
+
+    <div class="prod-grid-ol" id="prodGrid">
+      {% set emojis = ['🍞','🥐','🍩','🥨','🧁','🫓','🥖','🍰','🎂','🍮','🥮','🍪'] %}
+      {% for p in productos %}
+      <div class="prod-card" id="card-{{ p.id_producto }}" data-name="{{ p.nombre | lower }}">
+        <div class="prod-card-img placeholder-img">
+          <div class="placeholder-content">
+            🥐
+            <span>Imagen próximamente</span>
+          </div>
+        </div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">{{ p.nombre }}</div>
+          <div class="prod-card-desc">{{ p.descripcion or 'Pan recién horneado' }}</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">${{ "%.2f"|format(p.precio_venta) }}</span>
+            <button type="button" class="btn-sel-pan" id="btn-{{ p.id_producto }}"
+                    onclick="elegirPan('{{ p.id_producto }}', {{ p.precio_venta }})">Elegir</button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <button type="button" class="btn-agregar-carrito" id="btnAgregarCarrito"
+            onclick="agregarAlCarrito()" disabled>
+      Agregar caja al pedido
+    </button>
+  </div>
+
+</div>
+
+<button class="cart-fab" id="cartFab" onclick="abrirDrawer()">
+  🛒
+  <span class="cart-badge" id="cartBadge"></span>
+</button>
+
+<div class="drawer-overlay" id="drawerOverlay" onclick="cerrarDrawer()"></div>
+
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-header">
+    <h2>🛒 Tu pedido</h2>
+    <button class="btn-close-drawer" onclick="cerrarDrawer()">✕</button>
+  </div>
+
+  <form method="post" action="{{ url_for('pedidos.crear_pedido') }}"
+        id="formPedido" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="cajas_json"     id="h_cajas_json">
+    <input type="hidden" name="fecha_recogida" id="h_fecha">
+
+    <div class="drawer-body">
+      <div id="drawerResumen"></div>
+
+      <button type="button" onclick="cerrarDrawer(); resetearPasos();"
+              style="width:100%; margin-top:16px; padding:11px; border-radius:10px;
+                     border:2px dashed var(--tan); background:var(--white);
+                     color:var(--brown-dk); font-weight:700; font-size: var(--text-sm); cursor:pointer;">
+        + Agregar otra caja
+      </button>
+
+      <div class="checkout-fields" style="margin-top:20px;">
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1;">
+            <label>FECHA DE RECOLECCIÓN</label>
+            <input type="date" id="uiDate" required onchange="actualizarHorarios()">
+          </div>
+          <div style="flex:1;">
+            <label>HORA (9 AM – 9 PM)</label>
+            <select id="uiTime" required onchange="actualizarHidden()"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <div class="drawer-total">
+        <span>Total Estimado:</span>
+        <span id="drawerTotal">$0.00</span>
+      </div>
+      <button type="submit" class="btn-submit-cart" id="btnEnviar" disabled>
+        Confirmar y enviar →
+      </button>
+    </div>
+  </form>
+</div>
+
+<script type="application/json" id="data-tamanios">{{ tamanios_json | safe }}</script>
+<script type="application/json" id="data-productos">{{ productos_json | safe }}</script>
+
+<script src="{{ url_for('static', filename='js/pedidos_catalogo.js') }}"></script>
+{% endblock %}

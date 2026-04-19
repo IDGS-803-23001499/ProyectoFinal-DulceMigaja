@@ -1,0 +1,297 @@
+{% extends "layout.html" %}
+{% block title %}Cola de Producción{% endblock %}
+{% block breadcrumb %}Producción › Cola de Pedidos{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pedidos_cola_produccion.css') }}">
+{% endblock %}
+
+{% block container %}
+<div class="cola-wrap">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1 class="page-title">🧑‍🍳 Cola de Producción</h1>
+    <div style="font-size: var(--text-xs); color:var(--brown-lt); font-weight:600;">
+      📅 {{ fecha_hoy }}
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  {% set estados_cfg = [
+    ('pendiente',         '📋', '--bg-pend', 'Pendientes'),
+    ('aprobado',          '✅', '--bg-apro', 'Aprobados'),
+    ('pendiente_insumos', '🛒', '--bg-pins', 'Sin Insumos'),
+    ('en_produccion',     '⚙️', '--bg-prod', 'En Producción'),
+    ('listo',             '🎉', '--bg-list', 'Listos'),
+    ('rechazado',         '❌', '--bg-rech', 'Rechazados'),
+  ] %}
+  <div class="stat-grid">
+    {% for est, ico, bg, lbl in estados_cfg %}
+    <div class="stat-card {% if filtro_estado == est %}act{% endif %}"
+         onclick="filtrarEstado('{{ est }}')">
+      <div class="stat-icon" style="background:var({{ bg }});">{{ ico }}</div>
+      <div>
+        <div class="stat-num">{{ conteos.get(est, 0) }}</div>
+        <div class="stat-lbl">{{ lbl }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- FILTROS -->
+  <form method="GET" action="" class="filter-bar" id="form-filtro">
+    <label>Estado:</label>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="" {% if not filtro_estado %}selected{% endif %}>Todos los estados</option>
+      <option value="pendiente"         {% if filtro_estado=='pendiente'         %}selected{% endif %}>📋 Pendiente</option>
+      <option value="aprobado"          {% if filtro_estado=='aprobado'          %}selected{% endif %}>✅ Aprobado</option>
+      <option value="pendiente_insumos" {% if filtro_estado=='pendiente_insumos' %}selected{% endif %}>🛒 Pendiente de Insumos</option>
+      <option value="en_produccion"     {% if filtro_estado=='en_produccion'     %}selected{% endif %}>⚙️ En Producción</option>
+      <option value="listo"             {% if filtro_estado=='listo'             %}selected{% endif %}>🎉 Listo</option>
+      <option value="rechazado"         {% if filtro_estado=='rechazado'         %}selected{% endif %}>❌ Rechazado</option>
+    </select>
+    <label>Recogida:</label>
+    <input type="date" name="fecha" value="{{ filtro_fecha }}" onchange="this.form.submit()">
+    {% if filtro_estado or filtro_fecha %}
+    <a href="{{ url_for('pedidos.cola_produccion') }}" class="btn btn-outline btn-xs">✕ Limpiar filtros</a>
+    {% endif %}
+  </form>
+
+  <!-- TARJETAS -->
+  {% if pedidos %}
+  <div class="pedidos-grid">
+    {% for p in pedidos %}
+    {% set est = p.estado %}
+    {% set dias = (p.fecha_recogida.date() - now.date()).days if p.fecha_recogida else 99 %}
+    {% set urgente = dias <= 1 and est not in ('listo','rechazado','entregado') %}
+
+    <div class="pedido-card">
+      <div class="pc-header">
+        <div>
+          <div class="pc-folio">{{ p.folio }}</div>
+          <div class="pc-fecha">
+            📅 {{ p.fecha_recogida.strftime('%d/%m/%Y %H:%M') if p.fecha_recogida else '—' }}
+            {% if dias == 0 %}<span style="color:#dc2626;font-weight:700;"> · hoy</span>
+            {% elif dias == 1 %}<span style="color:#f59e0b;font-weight:700;"> · mañana</span>
+            {% elif dias < 0 %}<span style="color:#6b7280;"> · vencido</span>
+            {% endif %}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+          {% if urgente %}<span class="pc-urgente">Urgente</span>{% endif %}
+          <span class="pill pill-{{ est }}">
+            {% if est=='pendiente'         %}
+            {% elif est=='aprobado'         %}
+            {% elif est=='pendiente_insumos'%}
+            {% elif est=='en_produccion'    %}
+            {% elif est=='listo'            %}
+            {% else                         %}{% endif %}
+            {{ est | replace('_',' ') | title }}
+          </span>
+        </div>
+      </div>
+
+      <div class="pc-body">
+        <div class="pc-cliente">👤 {{ p.cliente_nombre }}</div>
+        <div class="pc-prods">{{ p.productos_resumen or 'Sin productos registrados' }}</div>
+        <div class="pc-meta">
+          {% if p.tamanio_nombre and p.tamanio_nombre != '—' %}
+          <span class="pc-badge">📦 {{ p.tamanio_nombre }}</span>
+          {% endif %}
+          <span class="pc-badge">🍞 {{ p.total_piezas | int }} pzas</span>
+          <span class="pc-badge">💰 ${{ "%.2f" | format(p.total_estimado) }}</span>
+        </div>
+      </div>
+
+      {% if est == 'pendiente_insumos' %}
+      <div class="card-alert">
+        <span>🛒</span>
+        <span><strong>Insumos insuficientes.</strong> Compra los faltantes y reintenta.</span>
+      </div>
+      {% endif %}
+
+      <div class="pc-footer">
+        <button class="btn btn-outline btn-xs"
+                onclick="abrirDetalle('{{ p.folio }}')">Detalle</button>
+
+        {% if est not in ('rechazado',) %}
+        <button class="btn btn-outline btn-xs"
+                onclick="abrirInsumos('{{ p.folio }}')">Insumos</button>
+        {% endif %}
+
+        {% if est == 'pendiente' %}
+          <button class="btn btn-success btn-xs"
+                  onclick="abrirAprobar('{{ p.folio }}')">Aprobar</button>
+          <button class="btn btn-danger btn-xs"
+                  onclick="abrirRechazar('{{ p.folio }}')">Rechazar</button>
+
+        {% elif est == 'aprobado' %}
+          <form method="POST" action="/{{ p.folio }}/iniciar-produccion"
+                onsubmit="return confirm('¿Iniciar producción del pedido {{ p.folio }}?\nSe verificará y descontará el stock.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-blue btn-xs">▶ Iniciar</button>
+          </form>
+          <button class="btn btn-danger btn-xs"
+                  onclick="abrirRechazar('{{ p.folio }}')">Rechazar</button>
+
+        {% elif est == 'pendiente_insumos' %}
+          <a href="/compras" class="btn btn-purple btn-xs">Compras</a>
+          <form method="POST" action="/{{ p.folio }}/iniciar-produccion"
+                onsubmit="return confirm('¿Reintentar inicio de producción?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline btn-xs">Reintentar</button>
+          </form>
+
+        {% elif est == 'en_produccion' %}
+          <form method="POST" action="/{{ p.folio }}/terminar-produccion"
+                onsubmit="return confirm('¿Marcar el pedido {{ p.folio }} como LISTO?\nEl cliente recibirá una notificación.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-success btn-xs">Marcar Listo</button>
+          </form>
+
+        {% elif est == 'listo' %}
+          <form method="POST" action="/{{ p.folio }}/estado"
+                onsubmit="return confirm('¿Confirmar entrega del pedido {{ p.folio }}?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="estado" value="entregado">
+            <button class="btn btn-outline btn-xs">Entregado</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- PAGINACIÓN -->
+  {% if pagina > 1 or tiene_mas %}
+  <div class="pag-wrap">
+    <div class="pag-info">
+      Página <strong>{{ pagina }}</strong>
+      {% if filtro_estado %} &nbsp;·&nbsp; {{ filtro_estado | replace('_',' ') | title }}{% endif %}
+      {% if filtro_fecha  %} &nbsp;·&nbsp; {{ filtro_fecha }}{% endif %}
+    </div>
+    <div class="pag-btns">
+      {% if pagina > 1 %}
+      <a class="pag-btn"
+         href="?estado={{ filtro_estado }}&fecha={{ filtro_fecha }}&pagina={{ pagina - 1 }}">
+        ← Anterior
+      </a>
+      {% endif %}
+      <span class="pag-btn active">{{ pagina }}</span>
+      {% if tiene_mas %}
+      <a class="pag-btn"
+         href="?estado={{ filtro_estado }}&fecha={{ filtro_fecha }}&pagina={{ pagina + 1 }}">
+        Siguiente →
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty">
+    <div class="e-icon">🍞</div>
+    <h3>Sin pedidos activos</h3>
+    <p>No hay pedidos que requieran atención en este momento.</p>
+    {% if filtro_estado or filtro_fecha %}
+    <a href="{{ url_for('pedidos.cola_produccion') }}" class="btn btn-outline btn-sm"
+       style="margin-top:14px;">Ver todos los pedidos</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+
+<div class="modal-bd" id="modalDetalle">
+  <div class="modal m-lg">
+    <div class="m-header">
+      <div class="m-title">
+        📋 Pedido <span id="det-folio" style="font-family:monospace;color:var(--rust);"></span>
+      </div>
+      <button class="m-close" onclick="cerrarModal('modalDetalle')">✕</button>
+    </div>
+    <div id="det-body">
+      <div class="spinner-wrap"><div class="spinner"></div><span>Cargando…</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bd" id="modalInsumos">
+  <div class="modal m-lg">
+    <div class="m-header">
+      <div class="m-title">
+        🌾 Insumos —
+        <span id="ins-folio-title" style="font-family:monospace;color:var(--rust);"></span>
+      </div>
+      <button class="m-close" onclick="cerrarModal('modalInsumos')">✕</button>
+    </div>
+    <div id="ins-modal-body">
+      <div class="spinner-wrap"><div class="spinner"></div><span>Cargando…</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bd" id="modalAprobar">
+  <div class="modal m-sm">
+    <div class="m-header">
+      <div class="m-title">✅ Aprobar — <span id="ap-folio" style="font-family:monospace;"></span></div>
+      <button class="m-close" onclick="cerrarModal('modalAprobar')">✕</button>
+    </div>
+    <form method="POST" id="form-aprobar" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="m-body">
+        <div style="background:#dbeafe;border:1px solid #93c5fd;border-radius:9px;
+                    padding:10px 14px;font-size: var(--text-xs);color:#1d4ed8;">
+          ✅ Al aprobar, el cliente será notificado. Los insumos se descuentan
+          hasta que inicies la producción.
+        </div>
+        <div class="fg">
+          <label>Nota para el cliente (opcional)</label>
+          <input type="text" name="nota" placeholder="Ej. Listo para el viernes a las 10am…">
+        </div>
+      </div>
+      <div class="m-footer">
+        <button type="button" class="btn btn-outline btn-sm"
+                onclick="cerrarModal('modalAprobar')">Cancelar</button>
+        <button type="submit" class="btn btn-success btn-sm">✅ Confirmar Aprobación</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-bd" id="modalRechazar">
+  <div class="modal m-sm">
+    <div class="m-header">
+      <div class="m-title">❌ Rechazar — <span id="rch-folio" style="font-family:monospace;"></span></div>
+      <button class="m-close" onclick="cerrarModal('modalRechazar')">✕</button>
+    </div>
+    <form method="POST" id="form-rechazar" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="m-body">
+        <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:9px;
+                    padding:10px 14px;font-size: var(--text-xs);color:#991b1b;">
+          ⚠️ El cliente recibirá una notificación con el motivo del rechazo.
+        </div>
+        <div class="fg">
+          <label>Motivo del rechazo *</label>
+          <textarea name="motivo" required
+                    placeholder="Ej. No hay disponibilidad para esa fecha…"></textarea>
+        </div>
+      </div>
+      <div class="m-footer">
+        <button type="button" class="btn btn-outline btn-sm"
+                onclick="cerrarModal('modalRechazar')">Cancelar</button>
+        <button type="submit" class="btn btn-danger btn-sm">❌ Confirmar Rechazo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/pedidos_cola_produccion.js') }}"></script>
+{% endblock %}

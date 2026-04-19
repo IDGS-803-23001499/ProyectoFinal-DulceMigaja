@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dulce Migaja — {% block title %}Sistema{% endblock %}</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dist/output.css') }}">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Lato:wght@300;400;700;900&display=swap"
+    rel="stylesheet">
+
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
+
+<body>
+  <div id="dm-page-loader" class="page-loader">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Cargando...</div>
+  </div>
+  <style>
+    .page-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: var(--cream, #fdf6ec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .page-loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--tan, #e8d5b7);
+      border-top-color: var(--brown-dk, #6b4423);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 12px;
+    }
+
+    @keyframes spin {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loader-text {
+      font-family: 'Lato', sans-serif;
+      font-size: var(--text-base);
+      font-weight: 700;
+      color: var(--brown-dk, #6b4423);
+      letter-spacing: 0.5px;
+    }
+  </style>
+  <script>
+    window.addEventListener('load', function () {
+      const loader = document.getElementById('dm-page-loader');
+      if (loader) {
+        loader.classList.add('hidden');
+        setTimeout(() => loader.remove(), 400);
+      }
+    });
+  </script>
+  <div class="app-shell">
+    {% if request.endpoint not in ['login', 'entrar', 'registrar_usuario', 'login_cliente', 'registrar_cliente'] %}
+
+    {% set rol = current_user.rol.clave_rol if current_user.is_authenticated and current_user.rol else '' %}
+
+    <aside class="sidebar" id="sidebar">
+
+      <a href="{{ url_for('dashboard') if rol != 'cliente' else url_for('pedidos.mis_pedidos') }}" class="sidebar-logo">
+        <div class="logo-icon">🥐</div>
+        <div class="logo-text">
+          <div class="logo-name">Dulce Migaja</div>
+          <div class="logo-sub">Panadería</div>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+
+        {% if rol in ['admin', 'empleado', 'panadero'] %}
+        <div class="nav-section" id="section-principal">
+          <div class="nav-section-label">Principal</div>
+
+          <a href="{{ url_for('dashboard') }}"
+            class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}" data-label="Dashboard" title="Dashboard">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/report-v2-1869947d.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Dashboard</span>
+            <span class="nav-tooltip">Dashboard</span>
+          </a>
+
+        {% endif %}
+
+        {% if rol in ['admin', 'empleado', 'panadero'] %}
+        <div class="nav-section" id="section-admin">
+          <div class="nav-section-label">Administración</div>
+
+          {# Usuarios: solo admin #}
+          {% if rol == 'admin' %}
+          <a href="{{ url_for('registrar_usuario.usuarios') }}"
+            class="nav-item {% if request.endpoint in ['registrar_usuario.usuarios', 'registrar_usuario'] %}active{% endif %}"
+            data-label="Usuarios" title="Usuarios">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/team-9c840f28.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#e07a52","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Usuarios</span>
+            <span class="nav-tooltip">Usuarios</span>
+          </a>
+          {% endif %}
+
+          {# Proveedores: admin, empleado #}
+          {% if rol in ['admin', 'empleado'] %}
+          <a href="{{ url_for('proveedores.index_proveedores') }}"
+            class="nav-item {% if request.endpoint == 'proveedores.index_proveedores' %}active{% endif %}"
+            data-label="Proveedores" title="Proveedores">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/retail-7b7f631c.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#e07a52","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Proveedores</span>
+            <span class="nav-tooltip">Proveedores</span>
+          </a>
+          {% endif %}
+
+          {# Materias Primas: admin, empleado, panadero #}
+          <a href="{{ url_for('materias_primas.index_materias_primas') }}"
+            class="nav-item {% if request.endpoint == 'materias_primas.index_materias_primas' %}active{% endif %}"
+            data-label="Materias Primas" title="Materias Primas">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/grocery-d2653a36.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Materias Primas</span>
+            <span class="nav-tooltip">Materias Primas</span>
+          </a>
+
+          {# Compras: admin, empleado #}
+          {% if rol in ['admin', 'empleado'] %}
+          <a href="{{ url_for('compras.index_compras') }}"
+            class="nav-item {% if request.endpoint == 'compras.index_compras' %}active{% endif %}" data-label="Compras" title="Compras">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/shopping-1a426870.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Compras</span>
+            <span class="nav-tooltip">Compras</span>
+          </a>
+          {% endif %}
+
+          {# Productos: admin, empleado #}
+          {% if rol in ['admin', 'empleado'] %}
+          <a href="{{ url_for('productos_bp.index_productos') }}"
+            class="nav-item {% if request.endpoint == 'productos_bp.index_productos' %}active{% endif %}"
+            data-label="Productos" title="Productos">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/product-64f0cb11.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Productos</span>
+            <span class="nav-tooltip">Productos</span>
+          </a>
+          {% endif %}
+
+        </div>
+        {% endif %}
+
+        {% if rol in ['admin', 'empleado', 'panadero'] %}
+        <div class="nav-section" id="section-produccion">
+          <div class="nav-section-label">Producción</div>
+
+          {# Pedidos: admin, empleado, panadero #}
+          <a href="{{ url_for('pedidos.gestion_pedidos') }}"
+            class="nav-item {% if request.endpoint == 'pedidos.gestion_pedidos' %}active{% endif %}" data-label="Pedidos">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/order-history-b3a68157.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons>
+            </span>
+            <span class="nav-label">Pedidos</span>
+            <span class="nav-tooltip">Pedidos</span>
+          </a>
+          
+          <a href="{{ url_for('recetas_bp.index_recetas') }}"
+            class="nav-item {% if request.endpoint == 'recetas_bp.index_recetas' %}active{% endif %}"
+            data-label="Recetas" title="Recetas">
+            <span class="nav-icon">
+              <animated-icons
+                src="/static/icons/newspaper-b3a68157.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons>
+            </span>
+            <span class="nav-label">Recetas</span>
+            <span class="nav-tooltip">Recetas</span>
+          </a>
+
+          <a href="{{ url_for('produccion_diaria.index_pd') }}"
+            class="nav-item {% if request.endpoint == 'produccion_diaria.index_pd' %}active{% endif %}"
+            data-label="Producción Diaria" title="Producción Diaria">
+            <span class="nav-icon">
+              <animated-icons
+                src="/static/icons/setup-eb758eaf.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons>
+            </span>
+            <span class="nav-label">Producción Diaria</span>
+            <span class="nav-tooltip">Producción Diaria</span>
+          </a>
+
+        </div>
+        {% endif %}
+
+        {% if rol in ['admin', 'empleado', 'cliente'] %}
+        <div class="nav-section" id="section-ventas">
+          <div class="nav-section-label">Ventas</div>
+
+          {% if rol in ['admin', 'empleado'] %}
+          <a href="{{ url_for('ventas.index_ventas') }}"
+            class="nav-item {% if request.endpoint == 'ventas.index_ventas' %}active{% endif %}" data-label="Ventas" title="Ventas">
+            <span class="nav-icon">
+              <animated-icons
+                src="/static/icons/small-business-13011e87.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons>
+            </span>
+            <span class="nav-label">Ventas</span>
+            <span class="nav-tooltip">Ventas</span>
+          </a>
+
+          <a href="{{ url_for('ventas.corte_ventas') }}"
+            class="nav-item {% if request.endpoint == 'ventas.corte_ventas' %}active{% endif %}"
+            data-label="Corte Diario" title="Corte Diario">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/emi-7f5c8c23.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775687015120,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Corte Diario</span>
+            <span class="nav-tooltip">Corte Diario</span>
+          </a>
+
+          <a href="{{ url_for('efectivo.index_salida_efectivo') }}"
+            class="nav-item {% if request.endpoint == 'efectivo.index_salida_efectivo' %}active{% endif %}"
+            data-label="Salida de Efectivo" title="Salida de Efectivo">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/withdraw-bbc79435.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Salida de Efectivo</span>
+            <span class="nav-tooltip">Salida de Efectivo</span>
+          </a>
+          {% endif %}
+
+          {% if rol == 'cliente' %}
+          <a href="{{ url_for('pedidos.tienda') }}"
+            class="nav-item {% if request.endpoint in ['ventas.ventas_online', 'ventas.checkout'] %}active{% endif %}"
+            data-label="Venta en Línea" title="Venta en Línea">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/retail-7b7f631c.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Venta en Línea</span>
+            <span class="nav-tooltip">Venta en Línea</span>
+          </a>
+
+          <a href="{{ url_for('pedidos.mis_pedidos') }}"
+            class="nav-item {% if request.endpoint == 'pedidos.mis_pedidos' %}active{% endif %}"
+            data-label="Mis Pedidos" title="Mis Pedidos">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/order-history-b3a68157.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Mis Pedidos</span>
+            <span class="nav-tooltip">Mis Pedidos</span>
+          </a>
+          {% endif %}
+
+        </div>
+        {% endif %}
+
+        {% if rol == 'admin' %}
+        <div class="nav-section" id="section-reportes">
+          <div class="nav-section-label">Reportes</div>
+
+          <a href="{{ url_for('costoUtilidad.index_costo_utilidad') }}"
+            class="nav-item {% if request.endpoint == 'costoUtilidad.index_costo_utilidad' %}active{% endif %}"
+            data-label="Costo y Utilidad" title="Costo y Utilidad">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/prices-continue-to-rise-2df62946.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Costo y Utilidad</span>
+            <span class="nav-tooltip">Costo y Utilidad</span>
+          </a>
+
+          <a href="{{ url_for('costoUtilidad.index_utilidad') }}"
+            class="nav-item {% if request.endpoint == 'costoUtilidad.index_utilidad' %}active{% endif %}"
+            data-label="Utilidad Diaria" title="Utilidad Diaria">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/analytics-2bdff727.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"Nuevo"}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Utilidad Diaria</span>
+            <span class="nav-tooltip">Utilidad Diaria</span>
+          </a>
+        </div>
+
+        <div class="nav-section" id="section-sistema">
+          <div class="nav-section-label">Sistema</div>
+
+          <a href="{{ url_for('backup.index') }}"
+            class="nav-item {% if request.blueprint == 'backup' %}active{% endif %}"
+            data-label="Respaldo BD" title="Respaldo y Restauración">
+            <span class="nav-icon"><animated-icons
+                src="/static/icons/sync-e9dea012.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons></span>
+            <span class="nav-label">Respaldo BD</span>
+            <span class="nav-tooltip">Respaldo y Restauración</span>
+          </a>
+        </div>
+        {% endif %}
+
+        <div id="nav-no-results">Sin resultados para tu búsqueda.</div>
+
+      </nav>
+
+      <div class="sidebar-toggle">
+        <button class="toggle-btn" onclick="toggleSidebar()" id="toggleBtn" title="Contraer menú">
+          <span id="toggleIcon"><animated-icons
+              src="/static/icons/arrow-left-fa13e0db.json"
+              trigger="loop"
+              attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":2.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#FFFFFF","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+              height="30" width="30"></animated-icons></span>
+          <span class="toggle-btn-label">Contraer</span>
+        </button>
+      </div>
+
+    </aside>
+    {% endif %}
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+    <div class="main-area">
+      {% if request.endpoint not in ['login', 'entrar', 'registrar_usuario', 'login_cliente', 'registrar_cliente'] %}
+      <header class="topbar">
+        <button class="topbar-hamburger" onclick="openMobileSidebar()">☰</button>
+
+        <div class="topbar-breadcrumb">
+          <span>Dulce Migaja</span>
+          <span class="sep">›</span>
+          <span class="current" id="topbar-section">
+            {% block breadcrumb %}Panel{% endblock %}
+          </span>
+        </div>
+
+        <div class="topbar-spacer"></div>
+
+        <div class="topbar-actions">
+           {% if rol in ['admin', 'empleado', 'panadero'] and request.endpoint not in ['login', 'entrar', 'registrar_usuario', 'login_cliente', 'registrar_cliente',
+            'pedidos.tienda', 'pedidos.mis_pedidos'] %}
+            <button class="topbar-btn" id="btnMerma" onclick="abrirModalMerma()" title="Registrar Merma">
+              <span><animated-icons
+                src="/static/icons/from-deleted-3b251ac0.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="45"
+                width="45"
+              ></animated-icons></span>
+            </button>
+
+            <button class="topbar-btn" id="btnMerma" onclick="abrirModalHistorialMermas()" title="Historial de Merma">
+              <span><animated-icons
+                src="/static/icons/reports-ff77881b.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="45"
+                width="45"
+              ></animated-icons></span>
+            </button>
+          {% endif %}
+        </div>
+
+        <div class="topbar-search">
+          <span class="topbar-search-icon"><animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></span>
+          <input type="text" id="menuSearch" placeholder="Buscar en menú…" autocomplete="off"
+            oninput="filterNav(this.value)">
+          <button class="search-clear" id="searchClear" onclick="clearSearch()" title="Limpiar búsqueda">✕</button>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="topbar-notif-wrapper" style="position: relative;">
+            <button class="topbar-btn" id="btnNotificaciones" title="Notificaciones" onclick="toggleNotifDropdown()">
+              <animated-icons src="/static/icons/notification-2a8c285f.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="35" width="35"></animated-icons>
+              <span class="notif-dot" id="notifBadge" style="display: none;"></span>
+              <span class="notif-count" id="notifCount" style="display: none;">0</span>
+            </button>
+
+            <div class="notif-dropdown" id="notifDropdown" style="display: none;">
+              <div class="notif-dropdown-header">
+                <span>Notificaciones</span>
+              </div>
+              <div class="notif-dropdown-list" id="notifDropdownList">
+                <div class="notif-loading">Cargando notificaciones...</div>
+              </div>
+              <div class="notif-dropdown-footer">
+                <a href="{{ url_for('pedidos.mis_pedidos') }}#notificaciones">Ver todas</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-user" id="userMenu" onclick="toggleUserMenu()">
+          <div class="user-avatar">
+            {{ current_user.nombre_completo[:2] | upper if current_user.is_authenticated else '??' }}
+          </div>
+
+          <div class="user-info">
+            <div class="user-name">
+              {{ current_user.nombre_completo.split()[0] if current_user.is_authenticated else 'Invitado' }}
+            </div>
+            <div class="user-role">
+              {% if current_user.is_authenticated and current_user.rol %}
+              {{ current_user.rol.nombre_rol }}
+              {% endif %}
+            </div>
+          </div>
+
+          <span style="font-size: var(--text-xs);color:var(--brown-lt);margin-left:2px">▾</span>
+
+          {% set clave_rol = current_user.rol.clave_rol if current_user.is_authenticated and current_user.rol else '' %}
+          <div class="user-dropdown">
+            <div class="dd-item" style="cursor:default;opacity:.55;font-size: var(--text-xs);pointer-events:none;">
+              @{{ current_user.username if current_user.is_authenticated else '' }}
+            </div>
+            <div class="dd-divider"></div>
+            {% if clave_rol == 'cliente' %}
+            <a href="{{ url_for('registrar_usuario.mi_perfil') }}" class="dd-item">👤 Mi perfil</a>
+            <a href="{{ url_for('registrar_usuario.cambiar_password') }}" class="dd-item"><animated-icons
+              src="/static/icons/unlock-97ae0ebf.json"
+              trigger="loop"
+              attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+              height="30"
+              width="30"
+            ></animated-icons>Cambiar contraseña</a>
+            <div class="dd-divider"></div>
+            <a href="{{ url_for('pedidos.mis_pedidos') }}" class="dd-item"><animated-icons
+                src="/static/icons/order-history-b3a68157.json"
+                trigger="loop"
+                attributes='{"type":"custom","id":1775689336913,"style":"minimalistic","strokeWidth":1.5,"variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"},"variationName":"DM"}'
+                height="30" width="30"></animated-icons> Mis Pedidos</a>
+            {% else %}
+            <a href="{{ url_for('registrar_usuario.cambiar_password') }}" class="dd-item"><animated-icons
+              src="/static/icons/unlock-97ae0ebf.json"
+              trigger="loop"
+              attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+              height="30"
+              width="30"
+            ></animated-icons>Cambiar contraseña</a>
+            {% endif %}
+            <div class="dd-divider"></div>
+            <a href="{{ url_for('logout') }}" class="dd-item danger"><animated-icons
+              src="/static/icons/exit-6e09845f.json"
+              trigger="loop"
+              attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+              height="30"
+              width="30"
+            ></animated-icons> Cerrar sesión</a>
+          </div>
+
+        </div>
+      </header>
+      {% endif %}
+      <main class="page-content">
+        {% block container %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div id="dm-toast-container" aria-live="polite" aria-atomic="false"></div>
+
+      <script>
+        window.__DM_TOASTS__ = [
+          {% for category, message in messages %}
+            { category: {{ category | tojson }}, message: {{ message | tojson }} }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ];
+      </script>
+    {% endif %}
+  {% endwith %}
+
+  <style>
+    #dm-toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 340px;
+      pointer-events: none;
+      font-size: var(--text-base);
+    }
+
+    .dm-toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 14px 14px 18px 16px;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(59, 42, 26, .18);
+      font-family: 'Lato', sans-serif;
+      font-size: var(--text-base);
+      line-height: 1.45;
+      pointer-events: all;
+      position: relative;
+      overflow: hidden;
+      animation: dm-toast-in .32s cubic-bezier(.21, 1.02, .73, 1) forwards;
+    }
+
+    .dm-toast.success {
+      background: #f0faf0;
+    }
+
+    .dm-toast.error {
+      background: #fff4f2;
+    }
+
+    .dm-toast.warning {
+      background: #fffbee;
+    }
+
+    .dm-toast.info {
+      background: #f0f6ff;
+    }
+
+    /* ── Animaciones ── */
+    @keyframes dm-toast-in {
+      from {
+        opacity: 0;
+        transform: translateX(40px) scale(.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    @keyframes dm-toast-out {
+      from {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        max-height: 120px;
+        margin-bottom: 0;
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(40px) scale(.96);
+        max-height: 0;
+        margin-bottom: -10px;
+      }
+    }
+
+    .dm-toast.dm-toast-leaving {
+      animation: dm-toast-out .35s cubic-bezier(.06, .71, .55, 1) forwards;
+    }
+  </style>
+
+  <script>
+    (function () {
+      const DURATION = 5000;
+
+      const ICONS = {
+        success: '<animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}\' height="30" width="30"></animated-icons>',
+        error: '<animated-icons src="/static/icons/error-0c38d9a8.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E05252FF","background":"#FFFFFF"}}\' height="30" width="30"></animated-icons>',
+        warning: '<animated-icons src="/static/icons/alert-4ff92fe8.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="30" width="30"></animated-icons>',
+        info: '<animated-icons src="/static/icons/information-b3a68157.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="30" width="30"></animated-icons>',
+      };
+
+      function resolveCategory(cat) {
+        if (['success', 'error', 'warning', 'info'].includes(cat)) return cat;
+        return 'info';
+      }
+
+      function removeToast(toast) {
+        if (toast.dataset.leaving) return;
+        toast.dataset.leaving = '1';
+        toast.classList.add('dm-toast-leaving');
+        toast.addEventListener('animationend', () => toast.remove(), { once: true });
+      }
+
+      function createToast(category, message) {
+        const cat = resolveCategory(category);
+        const icon = ICONS[cat];
+
+        const toast = document.createElement('div');
+        toast.className = 'dm-toast ' + cat;
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `
+          <span class="dm-toast-icon">${icon}</span>
+          <span class="dm-toast-body">${message}</span>
+          <button class="dm-toast-close" aria-label="Cerrar notificación">✕</button>
+          <span class="dm-toast-bar"></span>
+        `;
+
+        toast.querySelector('.dm-toast-close').addEventListener('click', () => removeToast(toast));
+
+        const container = document.getElementById('dm-toast-container');
+        container.appendChild(toast);
+
+        const bar = toast.querySelector('.dm-toast-bar');
+        bar.getBoundingClientRect();
+        bar.style.transitionDuration = DURATION + 'ms';
+        bar.style.width = '0%';
+
+        let timer = setTimeout(() => removeToast(toast), DURATION);
+
+        toast.addEventListener('mouseenter', () => {
+          clearTimeout(timer);
+          bar.style.transitionDuration = '0ms'; 
+        });
+
+        toast.addEventListener('mouseleave', () => {
+          const remain = 1500;
+          bar.style.transitionDuration = remain + 'ms';
+          bar.style.width = '0%';
+          timer = setTimeout(() => removeToast(toast), remain);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        const toasts = window.__DM_TOASTS__ || [];
+        toasts.forEach(function (t, i) {
+          setTimeout(function () {
+            createToast(t.category, t.message);
+          }, i * 120);
+        });
+      });
+
+      function _dmToastImpl(message, category) {
+        if (!document.getElementById('dm-toast-container')) {
+          const c = document.createElement('div');
+          c.id = 'dm-toast-container';
+          c.setAttribute('aria-live', 'polite');
+          document.body.appendChild(c);
+        }
+        createToast(category || 'info', message);
+      }
+      window.DM = window.DM || {};
+      window.DM.toast = _dmToastImpl;
+      window.addEventListener('load', function() {
+        if (typeof DM !== 'undefined' && !DM.toast) {
+          try { DM.toast = _dmToastImpl; } catch(e) {}
+        }
+      });
+    })();
+  </script>
+
+  {% if rol in ['admin', 'empleado', 'panadero'] and request.endpoint not in ['login', 'entrar', 'registrar_usuario', 'login_cliente', 'registrar_cliente',
+  'pedidos.tienda', 'pedidos.mis_pedidos'] %}
+
+  <!-- Modal de Mermas -->
+  <div class="modal-overlay" id="modal-merma">
+    <div class="modal" style="max-width: 550px;">
+      <div class="modal-header" style="background: #8B4513;">
+        <h2><animated-icons src="/static/icons/alert-4ff92fe8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Registrar Merma</h2>
+        <button class="modal-close" onclick="cerrarModalMerma()">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 24px;">
+        <form id="formMerma">
+          <div class="form-group" style="margin-bottom: 18px;">
+              <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--brown-lt); margin-bottom: 6px;">Tipo de Merma *</label>
+              <div style="display: flex; gap: 10px;">
+                  <button type="button" id="btnTipoMateria" class="tipo-merma-btn active" 
+                          onclick="cambiarTipoMerma('materia')" 
+                          style="flex:1; padding: 10px; border-radius: 8px; border: 1.5px solid var(--tan); background: var(--brown-dk); color: white; font-weight: 600; cursor: pointer;">
+                      📦 Materia Prima
+                  </button>
+                  <button type="button" id="btnTipoProducto" class="tipo-merma-btn" 
+                          onclick="cambiarTipoMerma('producto')" 
+                          style="flex:1; padding: 10px; border-radius: 8px; border: 1.5px solid var(--tan); background: var(--white); color: var(--brown-dk); font-weight: 600; cursor: pointer;">
+                      🥐 Producto Terminado
+                  </button>
+              </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label
+              style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--brown-lt); margin-bottom: 6px;">Materia
+              Prima *</label>
+            <select id="merma_materia" class="form-control" required
+              style="width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px; font-family: 'Lato', sans-serif;">
+              <option value="">Selecciona una materia prima...</option>
+            </select>
+          </div>
+
+          <select id="merma_producto" class="form-control" required
+            style="width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px; display: none;">
+            <option value="">Selecciona un producto...</option>
+        </select>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label
+              style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--brown-lt); margin-bottom: 6px;">Cantidad
+              *</label>
+            <input type="number" id="merma_cantidad" class="form-control" step="0.01" min="0.01" required
+              style="width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px;">
+            <small id="merma_unidad"
+              style="display: block; margin-top: 4px; font-size: var(--text-xs); color: var(--brown-lt);"></small>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label
+              style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--brown-lt); margin-bottom: 6px;">Causa
+              *</label>
+            <select id="merma_causa" class="form-control" required
+              style="width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px;">
+              <option value="">Selecciona una causa...</option>
+              <option value="caducidad">Caducidad</option>
+              <option value="quemado_horneado">Quemado / Horneado defectuoso</option>
+              <option value="caida_accidente">Caída / Accidente</option>
+              <option value="error_produccion">Error en producción</option>
+              <option value="rotura_empaque">Rotura de empaque</option>
+              <option value="contaminacion">Contaminación</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label
+              style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--brown-lt); margin-bottom: 6px;">Descripción
+              (opcional)</label>
+            <textarea id="merma_descripcion" class="form-control" rows="3"
+              style="width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px; font-family: 'Lato', sans-serif;"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="cerrarModalMerma()">Cancelar</button>
+        <button class="btn btn-primary" onclick="registrarMerma()" style="background: #8B4513;"><animated-icons src="/static/icons/alert-4ff92fe8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="20" width="20"></animated-icons> Registrar
+          Merma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Historial de Mermas -->
+  <div class="modal-overlay" id="modal-historial-mermas">
+    <div class="modal modal-xl" style="max-width: 900px;">
+      <div class="modal-header" style="background: #8B4513;">
+        <h2><animated-icons
+          src="/static/icons/reports-ff77881b.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30"
+          width="30"
+        ></animated-icons> Historial de Mermas</h2>
+        <button class="modal-close" onclick="cerrarModalHistorialMermas()">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 20px;">
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <button id="histTipoMateria" class="btn btn-sm"
+            style="background:var(--brown-dk);color:#fff;"
+            onclick="cambiarTipoHistorial('materia')">Materias Primas</button>
+          <button id="histTipoProducto" class="btn btn-sm btn-outline"
+            onclick="cambiarTipoHistorial('producto')">Productos Terminados</button>
+        </div>
+        <div style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap:wrap;">
+          <input type="date" id="historial_fecha_inicio" class="filter-select" placeholder="Fecha inicio">
+          <input type="date" id="historial_fecha_fin" class="filter-select" placeholder="Fecha fin">
+          <select id="historial_causa" class="filter-select">
+            <option value="">Todas las causas</option>
+            <option value="caducidad">Caducidad</option>
+            <option value="quemado_horneado">Quemado / Horneado</option>
+            <option value="caida_accidente">Caída / Accidente</option>
+            <option value="error_produccion">Error producción</option>
+            <option value="rotura_empaque">Rotura empaque</option>
+            <option value="contaminacion">Contaminación</option>
+            <option value="otro">Otro</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="cargarHistorialMermas()"><animated-icons
+            src="/static/icons/search-ff77881b.json"
+            trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+            height="30"
+            width="30"
+          ></animated-icons>Buscar</button>
+        </div>
+        <div id="historialMermasContent" style="max-height: 500px; overflow-y: auto;">
+          <table class="det-items-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th id="histColProducto">Materia Prima</th>
+                <th>Cantidad</th>
+                <th>Causa</th>
+                <th>Registrado por</th>
+              </tr>
+            </thead>
+            <tbody id="historialMermasBody">
+              <tr>
+                <td colspan="5" style="text-align:center">Cargando...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="cerrarModalHistorialMermas()">Cerrar</button>
+        <button class="btn btn-outline" onclick="cargarHistorialMermas()"><animated-icons
+  src="/static/icons/sync-e9dea012.json"
+  trigger="loop"
+  attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+  height="25"
+  width="25"
+></animated-icons>Actualizar</button>
+        <button class="btn btn-outline" onclick="exportarHistorialMermasExcel()">Exportar Excel</button>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+
+  <script>
+    let tipoMermaActual = 'materia';
+
+    function abrirModalMerma() {
+      const modal = document.getElementById('modal-merma');
+      const selectMateria = document.getElementById('merma_materia');
+      const selectProducto = document.getElementById('merma_producto');
+      
+      if (!selectProducto) {
+          const formGroup = document.querySelector('#formMerma .form-group:first-child');
+          if (formGroup) {
+              const newSelect = document.createElement('select');
+              newSelect.id = 'merma_producto';
+              newSelect.className = 'form-control';
+              newSelect.style.cssText = 'width: 100%; padding: 10px 12px; border: 1.5px solid var(--tan); border-radius: 8px; display: none;';
+              newSelect.innerHTML = '<option value="">Selecciona un producto...</option>';
+              formGroup.appendChild(newSelect);
+          }
+      }
+      
+      cambiarTipoMerma('materia');
+      modal.classList.add('open');
+      document.getElementById('formMerma').reset();
+      document.getElementById('merma_unidad').textContent = '';
+    }
+
+    function cerrarModalMerma() {
+      document.getElementById('modal-merma').classList.remove('open');
+    }
+
+    function abrirModalHistorialMermas() {
+      const modal = document.getElementById('modal-historial-mermas');
+      modal.classList.add('open');
+      cambiarTipoHistorial(tipoHistorialActual);
+    }
+
+    function cerrarModalHistorialMermas() {
+      document.getElementById('modal-historial-mermas').classList.remove('open');
+    }
+
+    function exportarHistorialMermasExcel() {
+      const tipo       = tipoHistorialActual === 'producto' ? 'producto' : 'materia';
+      const fechaInicio = document.getElementById('historial_fecha_inicio').value;
+      const fechaFin    = document.getElementById('historial_fecha_fin').value;
+      const causa       = document.getElementById('historial_causa').value;
+      const params      = new URLSearchParams({ tipo });
+      if (fechaInicio) params.append('fecha_inicio', fechaInicio);
+      if (fechaFin)    params.append('fecha_fin', fechaFin);
+      if (causa)       params.append('causa', causa);
+      window.location.href = `/api/mermas/exportar-excel?${params}`;
+    }
+
+    function cambiarTipoMerma(tipo) {
+        tipoMermaActual = tipo;
+        
+        const btnMateria = document.getElementById('btnTipoMateria');
+        const btnProducto = document.getElementById('btnTipoProducto');
+        const selectMateria = document.getElementById('merma_materia');
+        const selectProducto = document.getElementById('merma_producto');
+        const unidadLabel = document.getElementById('merma_unidad');
+        
+        if (tipo === 'materia') {
+            btnMateria.style.background = 'var(--brown-dk)';
+            btnMateria.style.color = 'white';
+            btnProducto.style.background = 'var(--white)';
+            btnProducto.style.color = 'var(--brown-dk)';
+            
+            if (selectMateria) selectMateria.style.display = 'block';
+            if (selectProducto) selectProducto.style.display = 'none';
+            
+            cargarMateriasPrimas();
+            unidadLabel.textContent = 'Unidad: ';
+        } else {
+            btnProducto.style.background = 'var(--brown-dk)';
+            btnProducto.style.color = 'white';
+            btnMateria.style.background = 'var(--white)';
+            btnMateria.style.color = 'var(--brown-dk)';
+            
+            if (selectMateria) selectMateria.style.display = 'none';
+            if (selectProducto) selectProducto.style.display = 'block';
+            
+            cargarProductosMerma();
+            unidadLabel.textContent = 'Unidad: piezas';
+        }
+    }
+
+    async function cargarMateriasPrimas() {
+        try {
+            const response = await fetch('/api/mermas/materias');
+            const data = await response.json();
+
+            if (data.success) {
+                const select = document.getElementById('merma_materia');
+                if (!select) return;
+                
+                select.innerHTML = '<option value="">Selecciona una materia prima...</option>';
+
+                data.materias.forEach(materia => {
+                    const option = document.createElement('option');
+                    option.value = materia.id_materia;
+                    option.textContent = `${materia.nombre} (Stock: ${materia.stock_actual} ${materia.unidad_base})`;
+                    option.dataset.unidad = materia.unidad_base;
+                    option.dataset.stock = materia.stock_actual;
+                    select.appendChild(option);
+                });
+
+                select.onchange = function () {
+                    const selected = select.options[select.selectedIndex];
+                    const unidad = selected.dataset.unidad || '';
+                    document.getElementById('merma_unidad').textContent = `Unidad: ${unidad}`;
+                };
+            }
+        } catch (error) {
+            console.error('Error cargando materias primas:', error);
+            if (typeof DM !== 'undefined') DM.toast('Error cargando materias primas', 'error');
+        }
+    }
+
+    async function cargarProductosMerma() {
+        try {
+            const response = await fetch('/api/mermas/productos');
+            const data = await response.json();
+
+            if (data.success) {
+                const select = document.getElementById('merma_producto');
+                if (!select) return;
+                
+                select.innerHTML = '<option value="">Selecciona un producto...</option>';
+
+                data.productos.forEach(producto => {
+                    const option = document.createElement('option');
+                    option.value = producto.id_producto;
+                    option.textContent = `${producto.nombre} (Stock: ${producto.stock_actual} piezas)`;
+                    option.dataset.stock = producto.stock_actual;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error cargando productos:', error);
+            if (typeof DM !== 'undefined') DM.toast('Error cargando productos', 'error');
+        }
+    }
+
+
+
+    async function registrarMerma() {
+        const id_materia = document.getElementById('merma_materia').value;
+        const id_producto = document.getElementById('merma_producto')?.value;
+        const cantidad = document.getElementById('merma_cantidad').value;
+        const causa = document.getElementById('merma_causa').value;
+        const descripcion = document.getElementById('merma_descripcion').value;
+        
+        let idReferencia;
+        let url;
+        
+        if (tipoMermaActual === 'materia') {
+            idReferencia = id_materia;
+            url = '/api/mermas/registrar';
+            if (!idReferencia) {
+                DM.toast('Selecciona una materia prima', 'warning');
+                return;
+            }
+        } else {
+            idReferencia = id_producto;
+            url = '/api/mermas/registrar-producto';
+            if (!idReferencia) {
+                DM.toast('Selecciona un producto', 'warning');
+                return;
+            }
+        }
+        
+        if (!cantidad || parseFloat(cantidad) <= 0) {
+            DM.toast('Ingresa una cantidad válida', 'warning');
+            return;
+        }
+        
+        if (!causa) {
+            DM.toast('Selecciona una causa', 'warning');
+            return;
+        }
+        
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = 'Registrando...';
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    id_materia: tipoMermaActual === 'materia' ? parseInt(idReferencia) : undefined,
+                    id_producto: tipoMermaActual === 'producto' ? parseInt(idReferencia) : undefined,
+                    cantidad: parseFloat(cantidad),
+                    causa: causa,
+                    descripcion: descripcion
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                DM.toast('Merma registrada exitosamente', 'success');
+                cerrarModalMerma();
+                document.getElementById('formMerma').reset();
+                document.getElementById('merma_unidad').textContent = '';
+                if (typeof cargarHistorialMermas === 'function') {
+                    cargarHistorialMermas();
+                }
+            } else {
+                DM.toast('Error: ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error registrando merma:', error);
+            DM.toast('Error al registrar la merma: ' + error.message, 'error');
+        } finally {
+            btn.textContent = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    let historialOffset = 0;
+    let historialLimit = 20;
+    let historialTotal = 0;
+    let tipoHistorialActual = 'materia';
+
+    function cambiarTipoHistorial(tipo) {
+      tipoHistorialActual = tipo;
+      const btnM = document.getElementById('histTipoMateria');
+      const btnP = document.getElementById('histTipoProducto');
+      const colHdr = document.getElementById('histColProducto');
+      if (tipo === 'materia') {
+        btnM.style.background = 'var(--brown-dk)'; btnM.style.color = '#fff';
+        btnP.style.background = ''; btnP.style.color = '';
+        if (colHdr) colHdr.textContent = 'Materia Prima';
+      } else {
+        btnP.style.background = 'var(--brown-dk)'; btnP.style.color = '#fff';
+        btnM.style.background = ''; btnM.style.color = '';
+        if (colHdr) colHdr.textContent = 'Producto';
+      }
+      cargarHistorialMermas();
+    }
+
+    async function cargarHistorialMermas(page = 1) {
+      const offset = (page - 1) * historialLimit;
+      const fechaInicio = document.getElementById('historial_fecha_inicio').value;
+      const fechaFin = document.getElementById('historial_fecha_fin').value;
+      const causa = document.getElementById('historial_causa').value;
+
+      const endpoint = tipoHistorialActual === 'producto'
+        ? '/api/mermas/listar-productos'
+        : '/api/mermas/listar';
+
+      try {
+        const params = new URLSearchParams({ offset, limit: historialLimit });
+        if (fechaInicio) params.append('fecha_inicio', fechaInicio);
+        if (fechaFin) params.append('fecha_fin', fechaFin);
+        if (causa && causa !== '') params.append('causa', causa);
+
+        document.getElementById('historialMermasBody').innerHTML =
+          '<tr><td colspan="5" style="text-align:center">Cargando...</td></tr>';
+
+        const response = await fetch(`${endpoint}?${params}`);
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+          historialTotal = data.total;
+          renderHistorialMermas(data.mermas);
+        } else {
+          console.error('Error del servidor:', data.error);
+          document.getElementById('historialMermasBody').innerHTML = `<tr><td colspan="5" style="text-align:center">Error: ${data.error}</td></tr>`;
+        }
+      } catch (error) {
+        console.error('Error cargando historial:', error);
+        document.getElementById('historialMermasBody').innerHTML = '<tr><td colspan="5" style="text-align:center">Error al cargar datos: ' + error.message + '</td></tr>';
+      }
+    }
+
+    function renderHistorialMermas(mermas) {
+      const tbody = document.getElementById('historialMermasBody');
+
+      if (!mermas || mermas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">No hay mermas registradas</td></tr>';
+        return;
+      }
+
+      const causasMap = {
+        'caducidad': 'Caducidad',
+        'quemado_horneado': 'Quemado/Horneado',
+        'caida_accidente': 'Caída/Accidente',
+        'error_produccion': 'Error producción',
+        'rotura_empaque': 'Rotura empaque',
+        'contaminacion': 'Contaminación',
+        'otro': 'Otro'
+      };
+
+      tbody.innerHTML = mermas.map(m => {
+        const nombre = tipoHistorialActual === 'producto'
+          ? escapeHtml(m.producto_nombre)
+          : escapeHtml(m.materia_nombre);
+        return `<tr>
+            <td>${formatearFechaHistorial(m.fecha_merma)}</td>
+            <td>${nombre}</td>
+            <td>${m.cantidad} ${m.unidad}</td>
+            <td>${causasMap[m.causa] || m.causa}</td>
+            <td>${escapeHtml(m.registrado_por_nombre)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function formatearFechaHistorial(fechaStr) {
+      if (!fechaStr) return '';
+      try {
+        const fecha = new Date(fechaStr);
+        return fecha.toLocaleDateString('es-MX') + ' ' + fecha.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return fechaStr;
+      }
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+
+    let notifDropdownOpen = false;
+
+    // Cargar conteo de notificaciones no leídas
+    async function cargarBadgeNotificaciones() {
+      try {
+        const response = await fetch('/api/badge');
+        const data = await response.json();
+        const count = data.count || 0;
+
+        const badge = document.getElementById('notifCount');
+        const dot = document.getElementById('notifBadge');
+
+        if (count > 0) {
+          if (badge) {
+            badge.textContent = count > 99 ? '99+' : count;
+            badge.style.display = 'flex';
+          }
+          if (dot) dot.style.display = 'none';
+        } else {
+          if (badge) badge.style.display = 'none';
+          if (dot) dot.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error cargando badge:', error);
+      }
+    }
+
+    // Cargar lista de notificaciones para el dropdown
+    async function cargarNotificacionesDropdown() {
+      const listContainer = document.getElementById('notifDropdownList');
+      if (!listContainer) return;
+
+      listContainer.innerHTML = '<div class="notif-loading">Cargando notificaciones...</div>';
+
+      try {
+        const response = await fetch('/api/notificaciones');
+        const data = await response.json();
+
+        if (data.ok && data.notificaciones && data.notificaciones.length > 0) {
+          const notificaciones = data.notificaciones;
+          listContainer.innerHTML = notificaciones.map(notif => `
+                    <div class="notif-item-dropdown ${notif.leida ? '' : 'unread'}">
+                        <div class="notif-icon-dropdown">
+                            ${getNotifIcon(notif.tipo)}
+                        </div>
+                        <div class="notif-content-dropdown">
+                            <div class="notif-message-dropdown">${escapeHtml(notif.mensaje)}</div>
+                            <div class="notif-meta-dropdown">
+                                <span class="notif-folio-dropdown">${escapeHtml(notif.folio)}</span>
+                                <span>${formatearFechaNotif(notif.creado_en)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+        } else {
+          listContainer.innerHTML = '<div class="notif-empty"><animated-icons src="/static/icons/notification-2a8c285f.json" trigger="loop"attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="30" width="30"></animated-icons> No tienes notificaciones recientes</div>';
+        }
+      } catch (error) {
+        console.error('Error cargando notificaciones:', error);
+        listContainer.innerHTML = '<div class="notif-empty">Error al cargar notificaciones</div>';
+      }
+    }
+
+    function getNotifIcon(tipo) {
+      const icons = {
+        'aprobado': '<animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}\' height="20" width="20"></animated-icons>',
+        'rechazado': '<animated-icons src="/static/icons/error-0c38d9a8.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E05252FF","background":"#FFFFFF"}}\' height="20" width="20"></animated-icons>',
+        'listo': '<animated-icons src="/static/icons/firecracker-0e6f2ecc.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="20" width="20"></animated-icons>',
+        'entregado': '<animated-icons src="/static/icons/magic-box-cc242f7a.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="20" width="20"></animated-icons>',
+        'en_produccion': '<animated-icons src="/static/icons/activity-e9dea012.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="20" width="20" ></animated-icons>'
+      };
+      return icons[tipo] || '<animated-icons src="/static/icons/notification-2a8c285f.json" trigger="loop" attributes=\'{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}\' height="20" width="20"></animated-icons>';
+    }
+
+    function formatearFechaNotif(fechaStr) {
+      if (!fechaStr) return '';
+      const fecha = new Date(fechaStr);
+      const ahora = new Date();
+      const diffMs = ahora - fecha;
+      const diffMin = Math.floor(diffMs / 60000);
+      const diffHoras = Math.floor(diffMs / 3600000);
+      const diffDias = Math.floor(diffMs / 86400000);
+
+      if (diffMin < 1) return 'Justo ahora';
+      if (diffMin < 60) return `Hace ${diffMin} min`;
+      if (diffHoras < 24) return `Hace ${diffHoras} h`;
+      if (diffDias === 1) return 'Ayer';
+      if (diffDias < 7) return `Hace ${diffDias} días`;
+      return fecha.toLocaleDateString('es-MX');
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function toggleNotifDropdown() {
+      const dropdown = document.getElementById('notifDropdown');
+      if (!dropdown) return;
+
+      if (notifDropdownOpen) {
+        dropdown.style.display = 'none';
+        notifDropdownOpen = false;
+      } else {
+        cargarNotificacionesDropdown();
+        dropdown.style.display = 'block';
+        notifDropdownOpen = true;
+      }
+    }
+
+    document.addEventListener('click', function (event) {
+      const wrapper = document.querySelector('.topbar-notif-wrapper');
+      const dropdown = document.getElementById('notifDropdown');
+
+      if (wrapper && dropdown && !wrapper.contains(event.target)) {
+        dropdown.style.display = 'none';
+        notifDropdownOpen = false;
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      cargarBadgeNotificaciones();
+      setInterval(cargarBadgeNotificaciones, 30000);
+    });
+  </script>
+
+  <script src="{{ url_for('static', filename='js/layout.js') }}"></script>
+  <script src="https://animatedicons.co/scripts/embed-animated-icons.js" defer></script>
+
+  <div id="dm-info-modal" class="dm-modal-backdrop" style="display:none;"
+       onclick="if(event.target===this)dmCloseModal()">
+    <div class="dm-modal-box">
+      <button class="dm-modal-close" onclick="dmCloseModal()" title="Cerrar">&#215;</button>
+      <div id="dm-modal-content"></div>
+    </div>
+  </div>
+  <style>
+  .dm-modal-backdrop {
+    position:fixed; inset:0; z-index:99999;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    background:rgba(59,42,26,.52);
+  }
+  .dm-modal-box {
+    background:var(--brown-dk,#6b4423); color:var(--cream,#fdf6ec);
+    border-radius:16px; padding:28px 28px 24px;
+    width:100%; max-width:440px; position:relative;
+    font-family:'Lato',sans-serif; font-size: var(--text-sm); line-height:1.75;
+    box-shadow:0 24px 64px rgba(0,0,0,.38);
+    animation:dmModalIn .2s ease both;
+  }
+  @keyframes dmModalIn {
+    from { opacity:0; transform:scale(.93) translateY(14px); }
+    to   { opacity:1; transform:scale(1)   translateY(0); }
+  }
+  .dm-modal-close {
+    position:absolute; top:14px; right:14px;
+    width:28px; height:28px; border-radius:50%;
+    background:rgba(255,255,255,.12); border:none;
+    color:rgba(255,255,255,.75); font-size: var(--text-md); line-height:1;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:background .15s, color .15s;
+  }
+  .dm-modal-close:hover { background:rgba(255,255,255,.25); color:#fff; }
+  #dm-modal-content strong {
+    display:block; margin-bottom:8px;
+    font-size: var(--text-xs); letter-spacing:.8px; text-transform:uppercase;
+    color:rgba(255,255,255,.55); font-weight:700;
+  }
+  #dm-modal-content .dm-info-tag {
+    display:inline-block; padding:4px 12px; border-radius:999px;
+    background:rgba(255,255,255,.15); font-size: var(--text-sm); font-weight:700;
+    margin-bottom:12px;
+  }
+  #dm-modal-content ul { margin:8px 0 0; padding-left:18px; }
+  #dm-modal-content ul li { margin-bottom:6px; }
+  #dm-modal-content b { font-weight:700; }
+  #dm-modal-content em { font-style:italic; opacity:.85; }
+  </style>
+  <script>
+  function dmToggleInfo(btn) {
+    const pop = btn.nextElementSibling;
+    if (!pop || !pop.classList.contains('dm-info-pop')) return;
+    const modal   = document.getElementById('dm-info-modal');
+    const content = document.getElementById('dm-modal-content');
+    if (!modal || !content) return;
+    content.innerHTML = pop.innerHTML;
+    modal.style.display = 'flex';
+  }
+  function dmCloseModal() {
+    const modal = document.getElementById('dm-info-modal');
+    if (modal) modal.style.display = 'none';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') dmCloseModal();
+  });
+  </script>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+
+</html>

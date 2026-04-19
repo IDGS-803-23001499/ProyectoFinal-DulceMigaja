@@ -1,0 +1,183 @@
+{% extends "layout.html" %}
+{% block title %}Corte de Ventas Diario{% endblock %}
+
+{% block extra_head %}
+{{ super() }}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/corteVentas.css') }}">
+{% endblock %}
+
+{% block container %}
+
+<div class="db-topbar anim">
+  <div>
+    <div class="db-page-title" style="display:inline-flex;align-items:center;gap:10px;"><animated-icons src="/static/icons/newspaper-b3a68157.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="50" width="50"></animated-icons> Corte de Ventas Diario</div>
+    <div class="db-breadcrumb">
+      Inicio<span>›</span> Ventas <span>›</span> Corte Diario
+    </div>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <button id="btnImprimir"  class="btn btn-outline btn-sm">Exportar PDF</button>
+    <button id="btnExportXls" class="btn btn-outline btn-sm">Exportar Excel</button>
+    <button id="btnGenerar"   class="btn btn-rust"> Generar Corte</button>
+  </div>
+</div>
+
+<div class="date-toolbar anim anim-1">
+  <label for="inputFecha">Fecha:</label>
+  <input type="date" id="inputFecha" value="{{ hoy }}" max="{{ hoy }}">
+  <button id="btnBuscar" class="btn btn-primary btn-sm">Consultar</button>
+  <span id="corteEstadoBadge"></span>
+</div>
+
+<div class="day-banner anim anim-1">
+  <div class="day-banner-left">
+    <h2 id="bannerFecha">Cargando...</h2>
+    <p>Resumen de ventas del día seleccionado</p>
+    <div class="day-banner-status" id="bannerEstado">
+      <span class="dot" id="bannerDot"></span>
+      <span id="bannerEstadoText" style="font-family: var(--text-base);">—</span>
+    </div>
+  </div>
+  <div class="day-banner-right" id="bannerTotal">
+    <div style="text-align:right;">
+      <div style="font-size:11px;color:rgba(255,255,255,.6);font-weight:700;letter-spacing:1px;text-transform:uppercase;">Total vendido</div>
+      <div style="font-family: Lato, sans-serif;font-size:28px;font-weight:700;color:var(--cream);" id="bannerMonto">$0.00</div>
+    </div>
+  </div>
+</div>
+
+<div class="c-stats anim anim-2">
+  <div class="c-stat">
+    <div class="c-stat-icon green"><animated-icons src="/static/icons/note-46faf108.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiVentas">0</div><div class="c-stat-lbl">Ventas</div></div>
+  </div>
+  <div class="c-stat">
+    <div class="c-stat-icon brown"><animated-icons src="/static/icons/product-64f0cb11.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiPiezas">0</div><div class="c-stat-lbl">Piezas</div></div>
+  </div>
+  <div class="c-stat">
+    <div class="c-stat-icon green"><animated-icons src="/static/icons/dollar-symbol-46faf108.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiEfectivo">$0</div><div class="c-stat-lbl">Efectivo</div></div>
+  </div>
+  <div class="c-stat">
+    <div class="c-stat-icon blue"><animated-icons src="/static/icons/credit-card-46faf108.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiTarjeta">$0</div><div class="c-stat-lbl">Tarjeta</div></div>
+  </div>
+  <div class="c-stat">
+    <div class="c-stat-icon purple"><animated-icons src="/static/icons/internet-banking-a93fff45.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiTransferencia">$0</div><div class="c-stat-lbl">Transferencia</div>
+    </div>
+  </div>
+  <div class="c-stat">
+    <div class="c-stat-icon rust"><animated-icons src="/static/icons/error-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="c-stat-val" id="kpiCancelaciones">0</div><div class="c-stat-lbl">Cancelaciones</div></div>
+  </div>
+</div>
+
+<div class="c-body anim anim-3">
+
+  <div class="card">
+    <div class="card-title">
+       Transacciones
+      <span class="card-title-right" id="labelFechaTabla"></span>
+    </div>
+
+    <div id="tablaEstado" class="empty-state">
+      <span class="ico"><animated-icons src="/static/icons/newspaper-b3a68157.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="48" width="48"></animated-icons></span>
+      <p>Selecciona una fecha y presiona <strong>Consultar</strong>.</p>
+    </div>
+
+    <div id="tablaWrap" style="display:none;overflow-x:auto;">
+      <table class="hist-table" id="tablaTransacciones">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Origen</th>
+            <th>Hora</th>
+            <th>Método</th>
+            <th>Piezas</th>
+            <th class="text-right">Total</th>
+            <th>Estado</th>
+            <th>Vendedor</th>
+          </tr>
+        </thead>
+        <tbody id="bodyTransacciones"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="text-right">Totales</td>
+            <td id="footPiezas">—</td>
+            <td class="text-right" id="footTotal">—</td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title"> Top Productos</div>
+      <div id="topProductos">
+        <div class="empty-state" style="padding:1rem;">
+          <span class="ico" style="font-size:1.4rem;"><animated-icons src="/static/icons/report-v2-1869947d.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="34" width="34"></animated-icons></span>
+          <p>Sin datos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="printArea">
+  <div class="pr-header">
+    <h1>Dulce Migaja · Corte de Ventas</h1>
+    <p id="prFecha"></p>
+  </div>
+  <div class="pr-kpis" id="prKpis"></div>
+  <table class="pr-table">
+    <thead>
+      <tr>
+        <th>Folio</th><th>Origen</th><th>Hora</th>
+        <th>Método</th><th>Piezas</th><th>Total</th><th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="prBody"></tbody>
+  </table>
+  <p class="pr-footer" id="prFooter"></p>
+</div>
+
+<div id="modalConfirmacion" class="modal-overlay" style="display: none;">
+  <div class="modal-box anim">
+    <div class="modal-header">
+      <span class="modal-icon"></span>
+      <h3>Arqueo de Caja</h3>
+    </div>
+    <div class="modal-body">
+      <p id="modalConfirmacionText" style="margin-bottom: 12px; font-size: 15px; color: var(--brown-dk);"></p>
+      
+      <p>Ingresa el monto total de <strong>efectivo físico</strong> en caja:</p>
+      <div style="margin-top: 15px;">
+        <div style="position: relative;">
+          <span style="position: absolute; left: 12px; top: 10px; font-weight: bold; color: var(--brown);">$.</span>
+          <input type="number" id="inputEfectivoFisico" step="0.01" min="0" 
+                 placeholder="0.00"
+                 style="width: 100%; padding: 10px 10px 10px 30px; border: 2px solid var(--tan); border-radius: 8px; font-size: 18px; font-weight: bold; font-family: 'Lato';">
+        </div>
+        <p class="modal-sub">El sistema comparará este valor con las ventas registradas.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btnModalCancelar" class="btn btn-outline">Cancelar</button>
+      <button id="btnModalConfirmar" class="btn btn-rust">Finalizar y Cerrar Caja</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='js/corteVentas.js') }}"></script>
+{% endblock %}
+
+{% endblock %}

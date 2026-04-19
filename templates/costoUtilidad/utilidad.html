@@ -1,0 +1,211 @@
+{% extends "layout.html" %}
+{% block title %}Utilidad por Ventas{% endblock %}
+{% block breadcrumb %}Inicio › Reportes › Utilidad por Ventas{% endblock %}
+
+{% block container %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/utilidad.css') }}">
+
+<div class="uv-topbar anim">
+  <div>
+    <div class="uv-page-title">
+      <animated-icons
+        src="/static/icons/income-ca37a84b.json"
+        trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="46" width="46">
+      </animated-icons>
+      Utilidad por Ventas
+    </div>
+    <div class="uv-breadcrumb">
+      Inicio <span>›</span> Reportes <span>›</span> Utilidad por Ventas
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <a id="btn-exportar"
+       href="#"
+       class="btn btn-outline uv-export-btn"
+       title="Exportar a Excel">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+           style="flex-shrink:0;">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      Exportar Excel
+    </a>
+  </div>
+</div>
+
+{# ── FILTRO DE FECHAS ── #}
+<div class="uv-filtro-card anim anim-1">
+  <div class="uv-filtro-body">
+    <div class="uv-filtro-group">
+      <label class="uv-filtro-lbl">Fecha inicio</label>
+      <input type="date" id="fecha-inicio"
+             class="uv-date-input"
+             value="{{ fecha_inicio_default }}"
+             max="{{ fecha_fin_default }}">
+    </div>
+    <span class="uv-filtro-sep">—</span>
+    <div class="uv-filtro-group">
+      <label class="uv-filtro-lbl">Fecha fin</label>
+      <input type="date" id="fecha-fin"
+             class="uv-date-input"
+             value="{{ fecha_fin_default }}"
+             max="{{ fecha_fin_default }}">
+    </div>
+    <button id="btn-consultar" class="btn btn-primary uv-consultar-btn">
+      Consultar
+    </button>
+    <div class="uv-shortcuts">
+      <button class="uv-sc-btn" data-dias="7">7 días</button>
+      <button class="uv-sc-btn" data-dias="30">30 días</button>
+      <button class="uv-sc-btn" data-dias="90">90 días</button>
+    </div>
+  </div>
+  <div id="uv-estado" class="uv-estado"></div>
+</div>
+
+{# ── KPI CARDS ── #}
+<div class="uv-kpis anim anim-2">
+
+  <div class="uv-kpi-card kpi-ingresos">
+    <div class="uv-kpi-lbl">Ingresos</div>
+    <div class="uv-kpi-val" id="kpi-ingresos">—</div>
+    <div class="uv-kpi-sub" id="kpi-ventas-count">— ventas</div>
+  </div>
+
+  <div class="uv-kpi-card kpi-costo">
+    <div class="uv-kpi-lbl">Costo de Producción</div>
+    <div class="uv-kpi-val" id="kpi-costo">—</div>
+    <div class="uv-kpi-sub" id="kpi-productos-count">— productos</div>
+  </div>
+
+  <div class="uv-kpi-card kpi-utilidad">
+    <div class="uv-kpi-lbl">Utilidad Bruta</div>
+    <div class="uv-kpi-val" id="kpi-utilidad">—</div>
+    <div class="uv-kpi-sub">Ingresos − Costos de receta</div>
+  </div>
+
+  <div class="uv-kpi-card kpi-margen">
+    <div class="uv-kpi-lbl">Margen Promedio</div>
+    <div class="uv-kpi-val" id="kpi-margen">—</div>
+    <div class="uv-kpi-sub">Utilidad / Precio de venta</div>
+  </div>
+
+</div>
+
+{# ── TABLA: RESUMEN POR PRODUCTO ── #}
+<div class="uv-sec-label anim anim-3">Rentabilidad por Producto</div>
+
+<div class="panel-card anim anim-3">
+  <div class="panel-header">
+    <div class="panel-title">Resumen agrupado por producto en el período</div>
+    <div style="display:flex;align-items:center;gap:8px;position:relative;">
+      <span style="font-size: var(--text-base);color:var(--brown-lt);">Costo promedio anual · precio real de venta</span>
+      <div class="dm-info-wrap">
+        <button class="dm-info-btn" onclick="dmToggleInfo(this)" title="¿Cómo se calcula?">i</button>
+        <div class="dm-info-pop">
+          <strong>Resumen por Producto</strong>
+          <span class="dm-info-tag">Solo productos que se vendieron en el período</span>
+          Agrupa todas las ventas del período por producto y muestra cuánto ganó la panadería con cada uno.
+          <ul>
+            <li><b>Costo:</b> calculado con el precio promedio al que se compraron los ingredientes en el último año. Si algún ingrediente no tiene compras recientes, se usa el último precio registrado.</li>
+            <li><b>Precio promedio de venta:</b> el promedio de los precios reales cobrados al cliente durante el período — no el precio del catálogo.</li>
+            <li><b>Ganancia total:</b> lo que generó el producto en ese período, descontando lo que costó hacerlo.</li>
+            <li><b>Margen:</b> qué porcentaje del precio de venta quedó como ganancia.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <div id="spinner-prod" class="uv-spinner" style="display:none;">
+      <div class="uv-spin-circle"></div> Cargando…
+    </div>
+    <table class="uv-tbl" id="tbl-prod" style="display:none;">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th style="text-align:right;">Piezas</th>
+          <th style="text-align:right;">Precio prom. venta</th>
+          <th style="text-align:right;">Costo unitario</th>
+          <th style="text-align:right;">Utilidad / pza</th>
+          <th style="text-align:right;">Margen %</th>
+          <th style="text-align:right;">Utilidad Total</th>
+          <th style="text-align:right;">Ingresos</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-prod"></tbody>
+    </table>
+    <div id="empty-prod" class="uv-empty" style="display:none;">
+      Sin ventas en el período seleccionado.
+    </div>
+  </div>
+</div>
+
+{# ── TABLA: DETALLE POR VENTA ── #}
+<div class="uv-sec-label anim anim-4" style="margin-top:24px;">
+  Detalle de Ventas — línea a línea
+</div>
+
+<div class="panel-card anim anim-4">
+  <div class="panel-header">
+    <div class="panel-title">Ganancia por cada línea de venta</div>
+    <div style="display:flex;align-items:center;gap:8px;position:relative;">
+      <span style="font-size: var(--text-base);color:var(--brown-lt);">Precio al momento de la venta</span>
+      <div class="dm-info-wrap">
+        <button class="dm-info-btn" onclick="dmToggleInfo(this)" title="¿Cómo se calcula?">i</button>
+        <div class="dm-info-pop">
+          <strong>Detalle de Ventas</strong>
+          <span class="dm-info-tag">Cada fila es un producto de una venta</span>
+          Muestra cada producto vendido en cada transacción, con el precio al que se cobró en ese momento.
+          <ul>
+            <li><b>Precio de venta:</b> el precio real al que se vendió ese producto en esa venta. Nunca se actualiza con el precio actual del catálogo, así que refleja exactamente lo que pagó el cliente.</li>
+            <li><b>Costo:</b> calculado con el precio promedio al que se compraron los ingredientes en el último año.</li>
+            <li><b>Ganancia total:</b> lo que quedó después de restar el costo a lo que se cobró.</li>
+            <li>Solo aparecen ventas que ya fueron completadas.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-body" style="padding:0;">
+    <div id="spinner-det" class="uv-spinner">
+      <div class="uv-spin-circle"></div> Cargando…
+    </div>
+    <table class="uv-tbl" id="tbl-det" style="display:none;">
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Fecha</th>
+          <th>Producto</th>
+          <th style="text-align:right;">Cant.</th>
+          <th style="text-align:right;">Precio venta</th>
+          <th style="text-align:right;">Costo unit.</th>
+          <th style="text-align:right;">Utilidad / pza</th>
+          <th style="text-align:right;">Utilidad total</th>
+          <th style="text-align:right;">Ingreso</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-det"></tbody>
+    </table>
+    <div id="empty-det" class="uv-empty" style="display:none;">
+      Sin datos en el período seleccionado.
+    </div>
+    {# Paginación #}
+    <div class="uv-paginador" id="pag-det" style="display:none;">
+      <button class="btn btn-outline uv-pag-btn" id="pag-det-ant">‹ Anterior</button>
+      <span id="pag-det-info" class="uv-pag-info"></span>
+      <button class="btn btn-outline uv-pag-btn" id="pag-det-sig">Siguiente ›</button>
+    </div>
+  </div>
+</div>
+
+<div style="height:36px;"></div>
+
+<script src="{{ url_for('static', filename='js/utilidad.js') }}"></script>
+{% endblock %}

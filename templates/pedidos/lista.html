@@ -1,0 +1,236 @@
+{% extends "layout.html" %}
+{% block title %}Pedidos de Cajas{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pedidos_lista.css') }}">
+{% endblock %}
+
+{% block container %}
+<div class="db-topbar anim" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+  <div>
+    <h1 style="font-family:'Playfair Display', serif; color:var(--brown-dk); font-size: var(--text-xl);">📦 Pedidos de Cajas</h1>
+    <div class="db-breadcrumb" style="font-size: var(--text-xs); color:var(--brown-lt);">
+      Producción <span>›</span> Gestión de Pedidos
+    </div>
+  </div>
+</div>
+
+<div class="stat-cards anim">
+  <a href="{{ url_for('pedidos.lista') }}" class="stat-card {% if not filtro_estado %}active{% endif %}">
+    <div class="num">{{ conteos.values()|sum }}</div>
+    <div class="lbl">Todos</div>
+  </a>
+  {% set estados = [
+    ('pendiente',     'Pendientes'),
+    ('aprobado',      'Aprobados'),
+    ('en_produccion', 'En Prod.'),
+    ('listo',         'Listos'),
+    ('entregado',     'Entregados'),
+    ('rechazado',     'Rechazados'),
+  ] %}
+  {% for clave, label in estados %}
+  <a href="{{ url_for('pedidos.lista', estado=clave) }}"
+     class="stat-card {% if filtro_estado == clave %}active{% endif %}">
+    <div class="num">{{ conteos.get(clave, 0) }}</div>
+    <div class="lbl">{{ label }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- FILTROS -->
+<form method="get" class="filtros anim">
+  <div style="position:relative; flex:1; min-width:220px;">
+    <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size: var(--text-base);">🔍</span>
+    <input type="text" name="q" class="filter-input"
+           placeholder="Buscar por folio o cliente…" value="{{ filtro_q }}"
+           style="padding-left:36px; width:100%; box-sizing:border-box;">
+  </div>
+  <input type="date" name="fecha" class="filter-input"
+         style="flex:0; min-width:140px;" value="{{ filtro_fecha }}" title="Fecha de recogida">
+  <select name="estado" class="filter-select">
+    <option value="">Todos los estados</option>
+    {% for clave, label in estados %}
+    <option value="{{ clave }}" {% if filtro_estado == clave %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary"
+          style="padding:10px 20px; border-radius:10px; background:var(--brown-dk); color:#fff; border:none; font-weight:700; cursor:pointer;">
+    Filtrar
+  </button>
+  {% if filtro_q or filtro_fecha or filtro_estado %}
+  <a href="{{ url_for('pedidos.lista') }}" class="btn btn-outline"
+     style="padding:10px 16px; border-radius:10px; border:1.5px solid var(--tan); text-decoration:none; color:var(--brown-lt); font-weight:700; font-size: var(--text-sm);">
+    Limpiar
+  </a>
+  {% endif %}
+</form>
+
+<!-- TABLA -->
+<div class="table-card anim">
+  {% if pedidos %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th style="padding-left:22px;">Folio</th>
+        <th>Cliente</th>
+        <th>Caja</th>
+        <th>Total</th>
+        <th>Recolección</th>
+        <th>Estado</th>
+        <th>Registrado</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pedidos %}
+      <tr onclick="abrirDetalle('{{ p.folio }}')" style="cursor:pointer;">
+        <td style="padding-left:22px;">
+          <span class="folio-chip">{{ p.folio }}</span>
+        </td>
+        <td class="cliente-name">{{ p.cliente_nombre }}</td>
+        <td>
+          <div class="caja-info">
+            {% if p.tipo_caja %}
+            <span class="chip-tipo {{ p.tipo_caja }}">
+              {{ 'Simple' if p.tipo_caja == 'simple' else 'Mixta' }}
+            </span>
+            {% endif %}
+          </div>
+        </td>
+        <td><span class="money">${{ "%.2f"|format(p.total_estimado) }}</span></td>
+        <td>
+          <div style="font-weight:600; color:var(--brown-dk);">
+            {{ p.fecha_recogida.strftime('%d/%m/%Y') if p.fecha_recogida else '—' }}
+          </div>
+          <div class="muted">{{ p.fecha_recogida.strftime('%H:%M') if p.fecha_recogida else '' }}</div>
+        </td>
+        <td>
+          <span class="badge-estado badge-{{ p.estado }}">
+            {% if p.estado == 'pendiente'      %}Pendiente
+            {% elif p.estado == 'aprobado'     %}Aprobado
+            {% elif p.estado == 'en_produccion'%}En Producción
+            {% elif p.estado == 'listo'        %}Listo
+            {% elif p.estado == 'entregado'    %}Entregado
+            {% elif p.estado == 'rechazado'    %}Rechazado
+            {% endif %}
+          </span>
+        </td>
+        <td class="muted">{{ p.creado_en.strftime('%d/%m/%y %H:%M') }}</td>
+        <td onclick="event.stopPropagation()">
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="{{ url_for('pedidos.detalle', folio=p.folio) }}" class="btn-ver">
+              Ver Detalle <span>→</span>
+            </a>
+            
+            {% if p.estado == 'listo' %}
+            <form action="{{ url_for('pedidos.cambiar_estado', folio=p.folio) }}" method="POST" style="margin: 0;">
+              
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              
+              <input type="hidden" name="estado" value="entregado">
+              <input type="hidden" name="nota" value="Pedido marcado como entregado desde la lista.">
+              
+              <button type="submit" class="btn-entregar" title="Marcar pedido como entregado">
+                Entregar
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">📭</div>
+    <h3 style="font-family:'Playfair Display', serif; color:var(--brown-dk); margin-bottom:5px;">Bandeja Vacía</h3>
+    <p>No se encontraron pedidos{% if filtro_estado %} con estado <strong>{{ filtro_estado.replace('_',' ').title() }}</strong>{% endif %}.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MODAL DETALLE PEDIDO -->
+<div class="modal-bd" id="mDetalle" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:740px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.3);animation:fadeUpLista .22s ease;">
+    <div style="position:sticky;top:0;background:#fff;z-index:10;padding:16px 22px 14px;border-bottom:1px solid var(--tan);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="font-family:'Playfair Display',serif;font-size: var(--text-md);font-weight:700;color:var(--brown-dk);display:flex;align-items:center;gap:8px;">
+        📋 Pedido <span id="det-lista-folio" style="font-family:monospace;color:var(--rust);"></span>
+      </div>
+      <button onclick="cerrarModalLista('mDetalle')" style="background:none;border:none;font-size: var(--text-lg);cursor:pointer;color:var(--brown-lt);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <div id="det-lista-body" style="padding:20px 22px;">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:12px;color:var(--brown-lt);">
+        <div style="width:32px;height:32px;border:3px solid var(--tan);border-top-color:var(--brown);border-radius:50%;animation:spinLista .7s linear infinite;"></div>
+        <span>Cargando…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL APROBAR PEDIDO -->
+<div class="modal-bd" id="mAprobar" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.3);">
+    <div style="padding:16px 22px 14px;border-bottom:1px solid var(--tan);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:'Playfair Display',serif;font-size: var(--text-md);font-weight:700;color:var(--brown-dk);">
+         Aprobar — <span id="ap-lista-folio" style="font-family:monospace;"></span>
+      </div>
+      <button onclick="cerrarModalLista('mAprobar')" style="background:none;border:none;font-size: var(--text-lg);cursor:pointer;color:var(--brown-lt);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <form method="POST" id="form-lista-aprobar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="padding:20px 22px;display:flex;flex-direction:column;gap:14px;">
+        <div style="background:#dbeafe;border:1px solid #93c5fd;border-radius:9px;padding:10px 14px;font-size: var(--text-xs);color:#1d4ed8;">
+          Al aprobar, el cliente será notificado. Los insumos se descuentan al iniciar producción.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size: var(--text-xs);font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:.4px;">Nota para el cliente (opcional)</label>
+          <input type="text" name="nota" placeholder="Ej. Listo para el viernes a las 10am…"
+                 style="border:1.5px solid var(--tan);border-radius:9px;padding:8px 12px;font-size: var(--text-sm);font-family:inherit;width:100%;box-sizing:border-box;">
+        </div>
+      </div>
+      <div style="padding:14px 22px 20px;border-top:1px solid var(--tan);display:flex;justify-content:flex-end;gap:9px;">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalLista('mAprobar')">Cancelar</button>
+        <button type="submit" class="btn" style="background:#10b981;color:#fff;"> Confirmar Aprobación</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL RECHAZAR PEDIDO -->
+<div class="modal-bd" id="mRechazar" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.3);">
+    <div style="padding:16px 22px 14px;border-bottom:1px solid var(--tan);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:'Playfair Display',serif;font-size: var(--text-md);font-weight:700;color:var(--brown-dk);">
+        Rechazar — <span id="rch-lista-folio" style="font-family:monospace;"></span>
+      </div>
+      <button onclick="cerrarModalLista('mRechazar')" style="background:none;border:none;font-size: var(--text-lg);cursor:pointer;color:var(--brown-lt);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <form method="POST" id="form-lista-rechazar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="padding:20px 22px;display:flex;flex-direction:column;gap:14px;">
+        <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:9px;padding:10px 14px;font-size: var(--text-xs);color:#991b1b;">
+          El cliente recibirá una notificación con el motivo del rechazo.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size: var(--text-xs);font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:.4px;">Motivo del rechazo *</label>
+          <textarea name="motivo" required placeholder="Ej. No hay disponibilidad para esa fecha…"
+                    style="border:1.5px solid var(--tan);border-radius:9px;padding:8px 12px;font-size: var(--text-sm);font-family:inherit;width:100%;box-sizing:border-box;resize:vertical;min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div style="padding:14px 22px 20px;border-top:1px solid var(--tan);display:flex;justify-content:flex-end;gap:9px;">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalLista('mRechazar')">Cancelar</button>
+        <button type="submit" class="btn" style="background:#ef4444;color:#fff;"> Confirmar Rechazo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.SESSION_ROL = '{{ session.get("rol", "") }}';
+</script>
+<script src="{{ url_for('static', filename='js/pedidos_lista.js') }}"></script>
+{% endblock %}

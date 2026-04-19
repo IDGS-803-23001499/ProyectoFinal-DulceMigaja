@@ -1,0 +1,117 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block title %}Registrar Usuario{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/registrar.css') }}">
+{% endblock %}
+
+{% block container %}
+
+<div class="reg-page">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="reg-left">
+    <div class="brand-logo-area">
+      <div class="brand-logo-placeholder">🥐</div>
+      <div>
+        <div class="brand-name">Dulce Migaja</div>
+        <div class="brand-tagline">Sistema de Gestión</div>
+      </div>
+    </div>
+
+    <h1 class="welcome-heading">
+      Crear<br>Cuenta
+    </h1>
+    <p class="welcome-sub">
+      Registra un nuevo miembro del equipo para que pueda acceder al sistema de gestión de la panadería.
+    </p>
+
+    <div class="feature-pills">
+      <div class="feature-pill"><div class="pill-icon">👥</div> Gestión de Usuarios</div>
+      <div class="feature-pill"><div class="pill-icon">🔐</div> Roles y Permisos</div>
+      <div class="feature-pill"><div class="pill-icon">🛡️</div> Acceso Seguro</div>
+      <div class="feature-pill"><div class="pill-icon">📊</div> Control Total</div>
+    </div>
+  </div>
+
+  <div class="reg-divider"></div>
+
+  <div class="reg-right">
+    <div class="reg-card">
+      <div class="card-greeting">Nuevo Usuario</div>
+      <div class="card-sub">Completa los datos para crear el acceso</div>
+
+      <form method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <!-- Nombre completo -->
+        <div class="login-form-group">
+          {{ form.nombre.label }}
+          <div class="login-input-wrap">
+            <span class="l-icon">✏️</span>
+            {{ form.nombre(placeholder="Ej. Ana Martínez Ruiz", autocomplete="name") }}
+          </div>
+          {% if form.nombre.errors %}
+            {% for e in form.nombre.errors %}<div class="field-error">⚠ {{ e }}</div>{% endfor %}
+          {% endif %}
+        </div>
+
+        <!-- Nombre de usuario -->
+        <div class="login-form-group">
+          {{ form.usuario.label }}
+          <div class="login-input-wrap">
+            <span class="l-icon">👤</span>
+            {{ form.usuario(placeholder="Ej. anamartinez", autocomplete="username") }}
+          </div>
+          {% if form.usuario.errors %}
+            {% for e in form.usuario.errors %}<div class="field-error">⚠ {{ e }}</div>{% endfor %}
+          {% else %}
+            <div class="field-hint">Sin espacios ni caracteres especiales</div>
+          {% endif %}
+        </div>
+
+        <!-- Rol -->
+        <div class="login-form-group">
+          {{ form.rol.label }}
+          <div class="login-input-wrap">
+            <span class="l-icon">🏷️</span>
+            {{ form.rol() }}
+            <span class="select-arrow">▾</span>
+          </div>
+          {% if form.rol.errors %}
+            {% for e in form.rol.errors %}<div class="field-error">⚠ {{ e }}</div>{% endfor %}
+          {% endif %}
+        </div>
+
+        <!-- Contraseña -->
+        <div class="login-form-group">
+          {{ form.password.label }}
+          <div class="login-input-wrap">
+            <span class="l-icon">🔒</span>
+            {{ form.password(placeholder="Mín. 8 caracteres") }}
+          </div>
+          {% if form.password.errors %}
+            {% for e in form.password.errors %}<div class="field-error">⚠ {{ e }}</div>{% endfor %}
+          {% else %}
+            <div class="field-hint">Mayúscula, número y carácter especial (@$!%*?&_)</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn-login">
+          Crear Usuario →
+        </button>
+      </form>
+
+      <div class="login-footer-link">
+        ¿Ya tienes cuenta?
+        <a href="{{ url_for('login') }}">Inicia sesión aquí</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

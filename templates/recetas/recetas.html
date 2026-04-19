@@ -1,0 +1,488 @@
+{% extends "layout.html" %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('recetas_bp.static', filename='css/recetas.css') }}">
+{% endblock %}
+
+{% block container %}
+
+{% macro fmt_cantidad(val, unidad) %}{% set v = val | float %}{% if unidad == 'g' and v >= 1000 %}{% set cv = (v / 1000) | round(2) %}{% if cv == cv | int %}{{ cv | int }} kg{% else %}{{ cv }} kg{% endif %}{% elif unidad == 'ml' and v >= 1000 %}{% set cv = (v / 1000) | round(2) %}{% if cv == cv | int %}{{ cv | int }} L{% else %}{{ cv }} L{% endif %}{% elif unidad == 'l' %}{{ '{:,.3f}'.format(v) }} l{% else %}{{ '{:,.0f}'.format(v) }} {{ unidad }}{% endif %}{% endmacro %}
+
+<script>
+  window.__RECETAS_CONFIG__ = {
+    urlUnidades:    "{{ url_for('recetas_bp.recetas_unidades', id_materia=0) }}".replace('/0', '/'),
+    urlNuevaUnidad: "{{ url_for('recetas_bp.recetas_nueva_unidad') }}",
+    urlToggleBase:  "{{ url_for('recetas_bp.recetas_toggle', id_receta=0) }}".replace('/0', '/'),
+    csrfToken:      "{{ csrf_token() }}"
+  };
+</script>
+
+<div class="db-topbar anim">
+  <div>
+    <div class="db-page-title" style="display:inline-flex;align-items:center;gap:10px;"><animated-icons src="/static/icons/newspaper-b3a68157.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="50" width="50"></animated-icons> Recetas</div>
+    <div class="db-breadcrumb">Inicio <span>›</span> Operaciones <span>›</span> Recetas</div>
+  </div>
+  <a href="?modal=nueva" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;"><animated-icons src="/static/icons/plus-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Nueva Receta</a>
+</div>
+
+<div class="r-stats anim anim-1">
+  <div class="r-stat">
+    <div class="r-stat-icon brown"><animated-icons src="/static/icons/newspaper-b3a68157.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="r-stat-val">{{ total_recetas }}</div><div class="r-stat-lbl">Recetas Registradas</div></div>
+  </div>
+  <div class="r-stat">
+    <div class="r-stat-icon green"><animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="r-stat-val">{{ total_activas }}</div><div class="r-stat-lbl">Activas</div></div>
+  </div>
+  <div class="r-stat">
+    <div class="r-stat-icon rust"><animated-icons src="/static/icons/minus-8e4bd16d.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+    <div><div class="r-stat-val">{{ total_inactivas }}</div><div class="r-stat-lbl">Inactivas</div></div>
+  </div>
+</div>
+
+<div class="toolbar anim anim-2">
+  <div class="search-wrap">
+    <span class="search-icon"><animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></span>
+    <input type="text" id="buscador-recetas" placeholder="Buscar receta o producto…" autocomplete="off">
+  </div>
+  <select id="filtro-estatus" class="filter-select">
+    <option value="todos">Todos los estatus</option>
+    <option value="activo">Activas</option>
+    <option value="inactivo">Inactivas</option>
+  </select>
+</div>
+
+<div class="recetas-grid anim anim-3" id="recetas-grid">
+  {% for r in recetas %}
+  <div class="receta-card"
+       data-nombre="{{ r.nombre | lower }}"
+       data-producto="{{ r.producto.nombre | lower if r.producto else '' }}"
+       data-estatus="{{ r.estatus }}"
+       {% if r.estatus == 'inactivo' %}style="opacity:.65"{% endif %}>
+    <div class="rc-header">
+      <div class="rc-emoji"><animated-icons src="/static/icons/newspaper-b3a68157.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></div>
+      <div>
+        <div class="rc-title">{{ r.nombre }}</div>
+        {% if r.producto %}<div class="rc-producto">{{ r.producto.nombre }}</div>{% endif %}
+        <div class="rc-rendimiento">{{ r.rendimiento }} {{ r.unidad_rendimiento }} por lote</div>
+        <span class="badge {% if r.estatus == 'activo' %}badge-active{% else %}badge-inactive{% endif %}" style="margin-top:6px;display:inline-block;">
+          {{ 'Activa' if r.estatus == 'activo' else 'Inactiva' }}
+        </span>
+      </div>
+    </div>
+    <div class="rc-body">
+      <div class="rc-insumos-label">Insumos (explosión de materiales)</div>
+      {% for d in r.detalles[:5] %}
+      <div class="insumo-row">
+        <span class="insumo-nombre">{{ d.materia.nombre }}</span>
+        <span class="insumo-cant">
+          {% if d.cantidad_presentacion and d.unidad_presentacion %}
+            {{ d.cantidad_presentacion }} {{ d.unidad_presentacion.simbolo }}
+            <span style="color:var(--brown-lt);font-size: var(--text-xs)">(= {{ fmt_cantidad(d.cantidad_requerida, d.materia.unidad_base) }})</span>
+          {% else %}
+            {{ fmt_cantidad(d.cantidad_requerida, d.materia.unidad_base) }}
+          {% endif %}
+        </span>
+      </div>
+      {% endfor %}
+      {% if r.detalles | length > 5 %}
+        <div style="font-size: var(--text-xs);color:var(--brown-lt);padding:4px 0">+{{ r.detalles | length - 5 }} insumos más…</div>
+      {% endif %}
+      {% if not r.detalles %}
+        <p style="font-size: var(--text-xs);color:var(--brown-lt);margin:0">Sin insumos registrados.</p>
+      {% endif %}
+    </div>
+    <div class="rc-footer">
+      <div class="rc-costo">
+        {% if r.precio_venta %}${{ "%.2f" | format(r.precio_venta) }} <span>/ pieza</span>{% else %}—{% endif %}
+      </div>
+      <div style="display:flex;gap:6px;">
+        <a href="?modal=detalle&id={{ r.id_receta }}" class="btn btn-outline btn-sm btn-icon" data-tooltip="Ver detalle" title="Ver detalle"><animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></a>
+        <a href="?modal=editar&id={{ r.id_receta }}"  class="btn btn-outline btn-sm btn-icon" data-tooltip="Editar" title="Editar"><animated-icons src="/static/icons/edit-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons></a>
+        <button type="button"
+                class="btn btn-outline btn-sm btn-icon btn-toggle-receta"
+                data-id="{{ r.id_receta }}"
+                data-nombre="{{ r.nombre|e }}"
+                data-estatus="{{ r.estatus }}"
+                data-tooltip="{{ 'Desactivar' if r.estatus == 'activo' else 'Activar' }}"
+                title="{{ 'Desactivar' if r.estatus == 'activo' else 'Activar' }}">
+          {% if r.estatus == 'activo' %}<animated-icons src="/static/icons/minus-8e4bd16d.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons>{% else %}<animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons>{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  <p id="recetas-vacio" style="display:none;grid-column:1/-1;text-align:center;color:var(--brown-lt);padding:40px 0;">
+    No hay recetas que coincidan con la búsqueda.
+  </p>
+</div>
+
+<div class="paginador">
+  <div class="pag-info" id="pag-info"></div>
+  <div class="pag-controles" id="pag-controles"></div>
+</div>
+
+{% macro fila_insumo(d=None) %}
+<div class="ins-row" {% if d %}data-id-up="{{ d.id_unidad_presentacion if d.id_unidad_presentacion else '' }}"{% endif %}>
+  <div class="insumo-wrap">
+    <span class="insumo-buscar-icon" style="display:flex;align-items:center"><animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="20" width="20"></animated-icons></span>
+    <span class="insumo-arrow">▾</span>
+    <input type="text" class="insumo-buscar"
+           value="{% if d %}{{ d.materia.nombre }} ({{ d.materia.unidad_base }}){% endif %}"
+           placeholder="— Seleccionar insumo —"
+           autocomplete="off"
+           oninput="buscarInsumo(this)"
+           onfocus="abrirLista(this)"
+           onblur="cerrarListaDelay(this)">
+    <input type="hidden" name="id_materia[]" class="insumo-val"
+           value="{% if d %}{{ d.id_materia }}{% endif %}"
+           data-unidad-base="{% if d %}{{ d.materia.unidad_base }}{% endif %}">
+    <div class="insumo-lista">
+      <div class="insumo-sin-res">Sin resultados</div>
+      {% for mat in materias %}
+      <div class="insumo-opcion {% if d and mat.id_materia == d.id_materia %}activo{% endif %}"
+           data-val="{{ mat.id_materia }}"
+           data-txt="{{ mat.nombre }} ({{ mat.unidad_base }})"
+           data-unidad-base="{{ mat.unidad_base }}"
+           onmousedown="seleccionarOpcion(this)">
+        {{ mat.nombre }} <span style="color:var(--brown-lt);font-size: var(--text-xs)">({{ mat.unidad_base }})</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="unidad-wrap">
+    <select name="id_unidad_presentacion[]" class="det-select sel-unidad" onchange="actualizarHint(this)">
+      <option value="">— unidad base —</option>
+    </select>
+    <button type="button" class="btn-nueva-unidad" title="Agregar nueva unidad"
+            onclick="abrirMiniModal(this)"><animated-icons
+          src="/static/icons/plus-0c38d9a8.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons></button>
+  </div>
+
+  <input type="number" name="cantidad_presentacion[]" class="det-input inp-cantidad"
+         placeholder="0" min="0" step="0.01"
+         value="{% if d %}{{ '%.2f' % (d.cantidad_presentacion if d.cantidad_presentacion else d.cantidad_requerida) }}{% endif %}"
+         oninput="actualizarHint(this.closest('.ins-row').querySelector('.sel-unidad'))">
+
+  <button type="button" class="btn-remove" onclick="quitarFila(this)"><animated-icons src="/static/icons/error-0c38d9a8.json" trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E05252FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons></button>
+</div>
+<div class="ins-hint hint-row"></div>
+{% endmacro %}
+
+<div class="modal-overlay {% if request.args.get('modal') == 'nueva' %}open{% endif %}">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;"><animated-icons src="/static/icons/plus-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Nueva Receta</h2>
+      <a href="{{ url_for('recetas_bp.index_recetas') }}" class="modal-close-link">✕</a>
+    </div>
+    <form method="POST" action="{{ url_for('recetas_bp.recetas_nueva') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row cols-3" style="margin-bottom:20px">
+          <div class="section-divider">Datos Generales</div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Producto *</label>
+            <select name="id_producto" class="form-select" required>
+              <option value="">— Seleccionar producto —</option>
+              {% for p in productos %}
+                <option value="{{ p.id_producto }}">{{ p.nombre }}</option>
+              {% endfor %}
+            </select>
+            <span class="form-hint">Un producto puede tener varias recetas con distinto rendimiento</span>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Nombre de la Receta *</label>
+            <input type="text" name="nombre" class="form-input"
+                   placeholder="Ej. Concha de Vainilla — Lote 12 pzas" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Rendimiento *</label>
+            <input type="number" name="rendimiento" class="form-input"
+                   placeholder="Ej. 12" min="1" step="0.01" required>
+            <span class="form-hint">Piezas que produce el lote</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Unidad</label>
+            <select name="unidad_rendimiento" class="form-select">
+              <option value="pza">Piezas</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Precio de venta / pieza ($)</label>
+            <input type="number" name="precio_venta" class="form-input"
+                   placeholder="$0.00" min="0" step="0.01">
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Notas / Instrucciones</label>
+            <textarea name="descripcion" class="form-textarea"
+                      placeholder="Instrucciones de preparación…"></textarea>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <span>Selecciona el insumo, elige la <strong>unidad</strong> e ingresa la <strong>cantidad</strong>.
+          Si la unidad no existe, usa <strong>＋</strong> para agregarla sin salir de aquí.</span>
+        </div>
+
+        <div class="ins-header">
+          <span>Materia Prima</span><span>Unidad</span><span>Cantidad</span><span></span>
+        </div>
+        <div id="insumos-add">
+          {{ fila_insumo() }}
+          {{ fila_insumo() }}
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="agregarFila('insumos-add')"> 
+            <animated-icons
+          src="/static/icons/plus-0c38d9a8.json" trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons> 
+            Agregar insumo</button>
+        </div>
+
+        <template id="tpl-fila">{{ fila_insumo() }}</template>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('recetas_bp.index_recetas') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;"><animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Guardar Receta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<div class="modal-overlay {% if request.args.get('modal') == 'editar' and receta_editar %}open{% endif %}">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;"><animated-icons src="/static/icons/edit-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Editar Receta</h2>
+      <a href="{{ url_for('recetas_bp.index_recetas') }}" class="modal-close-link">✕</a>
+    </div>
+    {% if receta_editar %}{% set re = receta_editar %}
+    <form method="POST" action="{{ url_for('recetas_bp.recetas_editar', id_receta=re.id_receta) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row cols-3" style="margin-bottom:20px">
+          <div class="section-divider">Datos Generales</div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Producto *</label>
+            <select name="id_producto" class="form-select" required>
+              <option value="">— Seleccionar producto —</option>
+              {% for p in productos %}
+                <option value="{{ p.id_producto }}" {% if re.id_producto == p.id_producto %}selected{% endif %}>{{ p.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Nombre de la Receta *</label>
+            <input type="text" name="nombre" class="form-input" value="{{ re.nombre }}" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Rendimiento *</label>
+            <input type="number" name="rendimiento" class="form-input"
+                   value="{{ re.rendimiento }}" min="1" step="0.01" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Unidad</label>
+            <select name="unidad_rendimiento" class="form-select">
+              <option value="pza" {% if re.unidad_rendimiento == 'pza' %}selected{% endif %}>Piezas</option>
+              <option value="kg"  {% if re.unidad_rendimiento == 'kg'  %}selected{% endif %}>Kilogramos</option>
+              <option value="lt"  {% if re.unidad_rendimiento == 'lt'  %}selected{% endif %}>Litros</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Precio de venta / pieza ($)</label>
+            <input type="number" name="precio_venta" class="form-input"
+                   value="{{ re.precio_venta if re.precio_venta else '' }}" min="0" step="0.01">
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Notas / Instrucciones</label>
+            <textarea name="descripcion" class="form-textarea">{{ re.descripcion or '' }}</textarea>
+          </div>
+        </div>
+
+        <div class="ins-header">
+          <span>Materia Prima</span><span>Unidad</span><span>Cantidad</span><span></span>
+        </div>
+        <div id="insumos-edit">
+          {% for d in re.detalles %}{{ fila_insumo(d) }}{% endfor %}
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="agregarFila('insumos-edit')">＋ Agregar insumo</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('recetas_bp.index_recetas') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;"><animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Guardar Cambios</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+
+<div class="modal-overlay {% if request.args.get('modal') == 'detalle' and receta_detalle %}open{% endif %}">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2 style="display:inline-flex;align-items:center;gap:8px;"><animated-icons src="/static/icons/search-12e9ffab.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Detalle{% if receta_detalle %} — <span style="font-size: var(--text-base); font-family: 'Playfair Display', serif; font-size: var(--text-md); color: var(--cream);">{{ receta_detalle.nombre }}</span>{% endif %}</h2>
+      <a href="{{ url_for('recetas_bp.index_recetas') }}" class="modal-close-link">✕</a>
+    </div>
+    {% if receta_detalle %}{% set re = receta_detalle %}
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px;">
+        {% if re.producto %}
+        <div style="background:var(--warm-bg);border:1px solid var(--tan);border-radius:10px;padding:14px 16px;">
+          <div style="font-size: var(--text-base);font-weight:700;text-transform:uppercase;color:var(--brown-lt);margin-bottom:4px;">Producto</div>
+          <div style="font-family:'Playfair Display',serif;font-size: var(--text-md);font-weight:700;color:var(--brown-dk);">{{ re.producto.nombre }}</div>
+        </div>
+        {% endif %}
+        <div style="background:var(--warm-bg);border:1px solid var(--tan);border-radius:10px;padding:14px 16px;">
+          <div style="font-size: var(--text-base);font-weight:700;text-transform:uppercase;color:var(--brown-lt);margin-bottom:4px;">Rendimiento</div>
+          <div style="font-family:'Playfair Display',serif;font-size: var(--text-lg);font-weight:700;color:var(--brown-dk);">{{ re.rendimiento }} {{ re.unidad_rendimiento }} / lote</div>
+        </div>
+        <div style="background:var(--warm-bg);border:1px solid var(--tan);border-radius:10px;padding:14px 16px;">
+          <div style="font-size: var(--text-base);font-weight:700;text-transform:uppercase;color:var(--brown-lt);margin-bottom:4px;">Precio de Venta</div>
+          <div style="font-family:'Playfair Display',serif;font-size: var(--text-lg);font-weight:700;color:var(--brown-dk);">
+            {% if re.precio_venta %}${{ "%.2f" | format(re.precio_venta) }} / pieza{% else %}—{% endif %}
+          </div>
+        </div>
+      </div>
+      <table class="detalle-table">
+        <thead>
+          <tr><th>Insumo</th><th>Cantidad en Receta</th><th>Stock Actual</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          {% for d in re.detalles %}
+          {% set stock = d.materia.stock_actual | float %}
+          {% set cant  = d.cantidad_requerida | float %}
+          <tr>
+            <td><strong>{{ d.materia.nombre }}</strong></td>
+            <td>
+              {% if d.cantidad_presentacion and d.unidad_presentacion %}
+                <strong>{{ d.cantidad_presentacion }} {{ d.unidad_presentacion.simbolo }}</strong>
+              {% else %}
+                {{ fmt_cantidad(d.cantidad_requerida, d.materia.unidad_base) }}
+              {% endif %}
+            </td>
+            <td>{{ fmt_cantidad(d.materia.stock_actual, d.materia.unidad_base) }}</td>
+            <td>
+              {% if stock >= cant %}<span class="stock-ok"><animated-icons src="/static/icons/success-2cb0da6b.json" trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons> Suficiente</span>
+              {% else %}<span class="stock-mal"><animated-icons src="/static/icons/error-0c38d9a8.json" trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E05252FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons> Insuficiente</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--brown-lt)">Sin insumos registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <a href="{{ url_for('recetas_bp.index_recetas') }}" class="btn btn-outline">Cerrar</a>
+      <a href="?modal=editar&id={{ re.id_receta }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;"><animated-icons src="/static/icons/edit-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FFFFFF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons> Editar Receta</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="modal-toggle">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header" id="toggle-header">
+      <h2 id="toggle-header-title">Desactivar Receta</h2>
+      <button type="button" class="modal-close" id="toggle-close-btn">✕</button>
+    </div>
+    <form id="form-toggle" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="delete-body">
+        <div class="delete-icon" id="toggle-icon"></div>
+        <h3 id="toggle-title">¿Desactivar esta receta?</h3>
+        <p id="toggle-msg"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="toggle-cancel-btn">Cancelar</button>
+        <button type="submit" class="btn btn-danger" id="toggle-confirm-btn">
+          <animated-icons src="/static/icons/minus-8e4bd16d.json" trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FF0707FF","background":"#FFFFFF"}}'
+            height="22" width="22"></animated-icons>
+          Desactivar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="mini-overlay" id="mini-overlay-unidad">
+  <div class="mini-modal">
+    <div class="mini-header">
+      <span>➕ Nueva unidad de medida</span>
+      <button type="button" class="mini-close" onclick="cerrarMiniModal()">✕</button>
+    </div>
+    <div class="mini-body">
+      <p class="mini-desc">
+        Agrega una nueva unidad para
+        <strong id="mini-materia-nombre">—</strong>
+        <span class="mini-base">(base: <strong id="mini-unidad-base">—</strong>)</span>
+      </p>
+
+      <div class="mini-field">
+        <label class="form-label">Nombre *</label>
+        <input type="text" id="mini-nombre" class="form-input"
+               placeholder="Ej. Cucharada, Taza, Pieza…" autocomplete="off">
+      </div>
+      <div class="mini-row2">
+        <div class="mini-field">
+          <label class="form-label">Símbolo *</label>
+          <input type="text" id="mini-simbolo" class="form-input"
+                 placeholder="cdta, tza, pza…" autocomplete="off">
+        </div>
+        <div class="mini-field">
+          <label class="form-label">Factor a base *</label>
+          <input type="number" id="mini-factor" class="form-input"
+                 placeholder="0.001" min="0.000001" step="any">
+        </div>
+      </div>
+      <div class="mini-hint-factor" id="mini-hint-factor"></div>
+
+      <div class="mini-field" style="margin-top:6px;">
+        <label class="form-label">Usar también en</label>
+        <select id="mini-uso" class="form-select">
+          <option value="receta">Solo recetas</option>
+          <option value="ambos">Recetas y compras</option>
+        </select>
+      </div>
+
+      <div class="mini-error" id="mini-error" style="display:none;"></div>
+    </div>
+    <div class="mini-footer">
+      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarMiniModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary btn-sm" id="mini-btn-guardar"
+              onclick="guardarNuevaUnidad()" style="display:inline-flex;align-items:center;gap:6px;"><animated-icons src="/static/icons/save-0c38d9a8.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#FFFFFF","background":"#FFFFFF"}}' height="20" width="20"></animated-icons> Guardar unidad</button>
+    </div>
+  </div>
+</div>
+
+<div style="height:40px"></div>
+
+<script src="{{ url_for('recetas_bp.static', filename='js/recetas.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends "layout.html" %}
+{% block title %}Venta en Línea{% endblock %}
+{% block breadcrumb %}Venta en Línea{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ventas-online.css') }}">
+{% endblock %}
+
+{% block container %}
+<div class="ol-page">
+
+  <div class="ol-hero">
+    <div class="ol-hero-text">
+      <h1>🛒 Tienda en Línea</h1>
+      <p>Ordena tus panes favoritos desde aquí. Selecciona tus productos, elige tu forma de pago y recibe tu pedido.</p>
+    </div>
+    <div class="ol-hero-badge">
+      <span>Entrega estimada</span>
+      <strong>30–45 min</strong>
+      <span style="font-size: var(--text-xs);margin-top:2px">⏰ Hoy disponible</span>
+    </div>
+  </div>
+
+  <div class="ol-toolbar">
+    <div class="ol-search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Buscar pan, pastel, galleta…" oninput="filtrarOnline(this.value)">
+    </div>
+    <div class="cat-tabs" id="catTabs">
+      <div class="cat-tab active" onclick="filtrarCat(this,'todos')">Todos</div>
+      <div class="cat-tab" onclick="filtrarCat(this,'pan dulce')">🍞 Pan Dulce</div>
+      <div class="cat-tab" onclick="filtrarCat(this,'pan salado')">🥐 Pan Salado</div>
+      <div class="cat-tab" onclick="filtrarCat(this,'pastel')">🎂 Pasteles</div>
+      <div class="cat-tab" onclick="filtrarCat(this,'galleta')">🍪 Galletas</div>
+    </div>
+    <a href="{{ url_for('registrar_usuario.mis_pedidos') }}" class="btn btn-outline">📋 Mis Pedidos</a>
+  </div>
+
+  <div>
+    <div class="section-hd">
+      <h2>🥖 Catálogo del Día</h2>
+      <span id="prodCount">12 productos disponibles</span>
+    </div>
+    <div class="prod-grid-ol" id="prodGridOl">
+
+      <div class="prod-card" data-cat="pan dulce" data-name="concha vainilla">
+        <div class="prod-card-img">🍞<span class="prod-card-badge-stock">96 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Concha de Vainilla</div>
+          <div class="prod-card-cat">Pan Dulce</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$22.00</span>
+            <div class="prod-card-qty" id="ctrl-1">
+              <button class="btn-add-cart" onclick="addToCartOl(1,'Concha de Vainilla','🍞',22,96)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan dulce" data-name="cuernito mantequilla">
+        <div class="prod-card-img">🥐<span class="prod-card-badge-stock">75 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Cuernito Mantequilla</div>
+          <div class="prod-card-cat">Pan Dulce</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$28.00</span>
+            <div class="prod-card-qty" id="ctrl-2">
+              <button class="btn-add-cart" onclick="addToCartOl(2,'Cuernito Mantequilla','🥐',28,75)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan dulce" data-name="dona glaseada">
+        <div class="prod-card-img">🍩<span class="prod-card-badge-stock bajo">6 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Dona Glaseada</div>
+          <div class="prod-card-cat">Pan Dulce</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$20.00</span>
+            <div class="prod-card-qty" id="ctrl-3">
+              <button class="btn-add-cart" onclick="addToCartOl(3,'Dona Glaseada','🍩',20,6)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan dulce" data-name="pan chocolate">
+        <div class="prod-card-img">🍫<span class="prod-card-badge-stock bajo">9 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Pan de Chocolate</div>
+          <div class="prod-card-cat">Pan Dulce</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$25.00</span>
+            <div class="prod-card-qty" id="ctrl-4">
+              <button class="btn-add-cart" onclick="addToCartOl(4,'Pan de Chocolate','🍫',25,9)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan dulce" data-name="empanada cajeta">
+        <div class="prod-card-img">🥧<span class="prod-card-badge-stock">48 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Empanada de Cajeta</div>
+          <div class="prod-card-cat">Pan Dulce</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$18.00</span>
+            <div class="prod-card-qty" id="ctrl-5">
+              <button class="btn-add-cart" onclick="addToCartOl(5,'Empanada de Cajeta','🥧',18,48)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan salado" data-name="bolillo relleno">
+        <div class="prod-card-img">🥖<span class="prod-card-badge-stock">60 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Bolillo Relleno</div>
+          <div class="prod-card-cat">Pan Salado</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$18.00</span>
+            <div class="prod-card-qty" id="ctrl-6">
+              <button class="btn-add-cart" onclick="addToCartOl(6,'Bolillo Relleno','🥖',18,60)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan salado" data-name="telera integral">
+        <div class="prod-card-img">🫓<span class="prod-card-badge-stock">32 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Telera Integral</div>
+          <div class="prod-card-cat">Pan Salado</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$15.00</span>
+            <div class="prod-card-qty" id="ctrl-7">
+              <button class="btn-add-cart" onclick="addToCartOl(7,'Telera Integral','🫓',15,32)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pan salado" data-name="bagel sesamo">
+        <div class="prod-card-img">🥯<span class="prod-card-badge-stock">24 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Bagel de Sésamo</div>
+          <div class="prod-card-cat">Pan Salado</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$32.00</span>
+            <div class="prod-card-qty" id="ctrl-8">
+              <button class="btn-add-cart" onclick="addToCartOl(8,'Bagel de Sésamo','🥯',32,24)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pastel" data-name="pastel tres leches">
+        <div class="prod-card-img">🎂<span class="prod-card-badge-stock">5 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Pastel Tres Leches</div>
+          <div class="prod-card-cat">Pastel · Porción</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$55.00</span>
+            <div class="prod-card-qty" id="ctrl-9">
+              <button class="btn-add-cart" onclick="addToCartOl(9,'Pastel Tres Leches','🎂',55,5)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="pastel" data-name="cheesecake fresa">
+        <div class="prod-card-img">🍰<span class="prod-card-badge-stock">8 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Cheesecake de Fresa</div>
+          <div class="prod-card-cat">Pastel · Porción</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$65.00</span>
+            <div class="prod-card-qty" id="ctrl-10">
+              <button class="btn-add-cart" onclick="addToCartOl(10,'Cheesecake de Fresa','🍰',65,8)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="galleta" data-name="galleta chispas">
+        <div class="prod-card-img">🍪<span class="prod-card-badge-stock">80 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Galleta Chispas</div>
+          <div class="prod-card-cat">Galleta</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$12.00</span>
+            <div class="prod-card-qty" id="ctrl-11">
+              <button class="btn-add-cart" onclick="addToCartOl(11,'Galleta Chispas','🍪',12,80)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prod-card" data-cat="galleta" data-name="polvoron">
+        <div class="prod-card-img">⭐<span class="prod-card-badge-stock">55 pzas</span></div>
+        <div class="prod-card-body">
+          <div class="prod-card-name">Polvorón Naranja</div>
+          <div class="prod-card-cat">Galleta</div>
+          <div class="prod-card-footer">
+            <span class="prod-card-price">$10.00</span>
+            <div class="prod-card-qty" id="ctrl-12">
+              <button class="btn-add-cart" onclick="addToCartOl(12,'Polvorón Naranja','⭐',10,55)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<button class="cart-fab" onclick="openCart()" title="Ver carrito">
+  🛒
+  <span class="cart-fab-badge hidden" id="cartBadge">0</span>
+</button>
+
+<div class="cart-drawer-overlay" id="cartOverlay" onclick="closeCart()"></div>
+
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-drawer-header">
+    <h2>🛒 Mi Carrito</h2>
+    <button class="cart-drawer-close" onclick="closeCart()">✕</button>
+  </div>
+
+  <div class="cart-drawer-body" id="cartBody">
+    <div class="cart-empty" id="cartEmpty">
+      <span>🛒</span>
+      <p>Tu carrito está vacío</p>
+      <small>Agrega productos del catálogo para comenzar</small>
+    </div>
+    <div id="cartItems"></div>
+  </div>
+
+  <div class="cart-drawer-footer">
+    <div class="cart-totals" id="cartTotals" style="display:none">
+      <div class="cart-total-row">
+        <span class="label">Subtotal (<span id="cartItemCount">0</span> pzas)</span>
+        <span class="val" id="cartSubtotal">$0.00</span>
+      </div>
+      <div class="cart-total-row">
+        <span class="label">Envío estimado</span>
+        <span class="val">$20.00</span>
+      </div>
+      <div class="cart-total-row divider total">
+        <span class="label">Total</span>
+        <span class="val" id="cartTotal">$0.00</span>
+      </div>
+    </div>
+    <button class="btn-checkout" id="btnCheckout" disabled onclick="window.location.href='{{ url_for('ventas.checkout') }}'">
+      💳 Proceder al Pago
+    </button>
+    <button class="btn-clear-cart" id="btnClear" onclick="clearCart()" style="display:none">
+      🗑️ Vaciar carrito
+    </button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/ventas-online.js') }}"></script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends "layout.html" %}
+{% block title %}Tienda — DulceMigaja{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pedidos_tienda.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+<span style="color:var(--brown-lt);font-size: var(--text-sm);">
+  <a href="{{ url_for('pedidos.mis_pedidos') }}" style="color:var(--brown-lt);text-decoration:none;">Mis Pedidos</a>
+  &rsaquo; Tienda
+</span>
+{% endblock %}
+
+{% block container %}
+<div class="tx-page">
+  <div class="tx-hero">
+    <div class="tx-hero-deco">
+      <animated-icons
+        src="/static/icons/product-64f0cb11.json"
+        trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="40" width="40"></animated-icons>
+    </div>
+    <div class="tx-hero-badge"><span class="tx-hero-badge-dot"></span>Tienda Dulce Migaja</div>
+    <h1>Pide tu pan<br>con tiempo</h1>
+    <p>Elige los panes que quieras. Si están en tienda los puedes recoger hoy mismo — los demás los preparamos especialmente para ti.</p>
+    <div class="tx-hero-actions">
+      <a href="{{ url_for('pedidos.mis_pedidos') }}" style="display:inline-flex;align-items:center;gap:8px;">
+        <animated-icons
+          src="/static/icons/order-history-b3a68157.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="30" width="30"></animated-icons>
+        Mis Pedidos
+      </a>
+    </div>
+    <div class="tx-hero-stats">
+      <div class="tx-hero-stat"><span class="tx-hero-stat-num">{{ productos|length }}</span><span class="tx-hero-stat-lbl">Variedades</span></div>
+      <div class="tx-hero-stat"><span class="tx-hero-stat-num">9 AM</span><span class="tx-hero-stat-lbl">Abrimos</span></div>
+      <div class="tx-hero-stat"><span class="tx-hero-stat-num">9 PM</span><span class="tx-hero-stat-lbl">Cerramos</span></div>
+    </div>
+  </div>
+
+  <div class="tx-main">
+    <div class="tx-toolbar">
+      <div class="tx-search">
+        <span class="tx-search-icon">
+          <animated-icons
+            src="/static/icons/search-12e9ffab.json"
+            trigger="loop"
+            attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+            height="30" width="30"></animated-icons>
+        </span>
+        <input type="text" id="txSearch" placeholder="Buscar pan…" oninput="filtrar(this.value)">
+      </div>
+      <div class="tx-toolbar-divider"></div>
+      <div class="tx-filters">
+        <button class="tx-chip active" onclick="setFiltro('todos',this)">Todos</button>
+        <button class="tx-chip" onclick="setFiltro('disponibles',this)">En tienda</button>
+        <button class="tx-chip" onclick="setFiltro('encargo',this)">Por encargo</button>
+      </div>
+      <select class="tx-sort" onchange="setOrden(this.value)">
+        <option value="">Ordenar…</option>
+        <option value="precio-asc">Precio ↑</option>
+        <option value="precio-desc">Precio ↓</option>
+        <option value="nombre">Nombre</option>
+      </select>
+    </div>
+    <div class="tx-count" id="txCount"></div>
+    <div class="tx-grid" id="txGrid">
+      {% for p in productos %}
+      <div class="tx-card"
+           id="txcard-{{ p.id_producto }}"
+           data-id="{{ p.id_producto }}"
+           data-name="{{ p.nombre|lower }}"
+           data-nivel="{{ p.nivel_stock }}"
+           data-precio="{{ p.precio_venta }}"
+           data-stock="{{ p.stock_actual|int }}">
+        <div class="tx-card-img">
+          {% if p.imagen_url %}
+            <img src="{{ url_for('static',filename=p.imagen_url) }}" alt="{{ p.nombre }}"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                 style="display:block;cursor:zoom-in;"
+                 onclick="abrirLightbox('/static/{{ p.imagen_url }}','{{ p.nombre|e }}')">
+            <div class="tx-card-placeholder" style="display:none;">
+              <animated-icons
+                src="/static/icons/product-64f0cb11.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+              <span style="font-size: var(--text-sm);">Sin imagen</span>
+            </div>
+          {% else %}
+            <div class="tx-card-placeholder" style="display:flex;align-items:center;gap:8px;">
+              <animated-icons
+                src="/static/icons/product-64f0cb11.json"
+                trigger="loop"
+                attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+                height="30" width="30"></animated-icons>
+              <span style="font-size: var(--text-sm);">sin imagen</span>
+            </div>
+          {% endif %}
+          {% if p.nivel_stock == 'agotado' %}
+            <div class="tx-stock-badge encargo">Por encargo</div>
+          {% elif p.nivel_stock == 'critico' %}
+            <div class="tx-stock-badge critico">Últimas {{ p.stock_actual|int }} pzas</div>
+          {% elif p.nivel_stock == 'bajo' %}
+            <div class="tx-stock-badge bajo">Pocas — {{ p.stock_actual|int }} pzas</div>
+          {% else %}
+            <div class="tx-stock-badge ok">{{ p.stock_actual|int }} en tienda</div>
+          {% endif %}
+        </div>
+        <div class="tx-card-body">
+          <div class="tx-card-name">{{ p.nombre }}</div>
+          <div class="tx-card-desc">{{ p.descripcion or 'Pan recién horneado.' }}</div>
+          <div class="tx-card-footer">
+            <div class="tx-card-price">${{ "%.2f"|format(p.precio_venta) }}<span>/ pieza</span></div>
+            <div class="tx-stepper" id="step-{{ p.id_producto }}" style="display:none;align-items:center;gap:6px;">
+              <button type="button" onclick="cambiarQty({{ p.id_producto }},-1)">−</button>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value="0"
+                id="qty-{{ p.id_producto }}"
+                class="qty-val"
+                onchange="setCantidad({{ p.id_producto }}, this.value)"
+                style="width:3.2rem;text-align:center;"
+              >
+              <button type="button" onclick="cambiarQty({{ p.id_producto }},+1)">+</button>
+            </div>
+            <button class="btn-tx-add" id="addBtn-{{ p.id_producto }}"
+                    onclick="agregarProducto({{ p.id_producto }},{{ p.precio_venta }},'{{ p.nombre|e }}','{{ p.imagen_url or '' }}')">
+              + Agregar
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="tx-empty" id="txEmpty" style="display:none;">
+      <div class="ico">
+        <animated-icons
+          src="/static/icons/search-12e9ffab.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="40" width="40"></animated-icons>
+      </div>
+      <p>No hay panes que coincidan con tu búsqueda.</p>
+    </div>
+  </div>
+</div>
+
+<div class="tx-lightbox" id="txLightbox" onclick="cerrarLightbox(event)">
+  <button class="tx-lb-close" onclick="cerrarLightbox(event)">✕</button>
+  <img id="txLbImg" src="" alt="">
+  <div class="tx-lb-caption" id="txLbCaption"></div>
+</div>
+
+<button class="tx-cart-fab" id="fabCarrito" onclick="abrirDrawer()">
+  <span class="tx-cart-fab-ico">
+    <animated-icons
+      src="/static/icons/cart-v1-46faf108.json"
+      trigger="loop"
+      attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#E07A52FF","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+      height="30" width="30"></animated-icons>
+  </span>
+  <span class="tx-cart-fab-qty" id="fabQty">0</span>
+  <span class="tx-cart-fab-label" id="fabTotal">Ver pedido</span>
+</button>
+
+<div class="tx-overlay" id="txOverlay" onclick="cerrarDrawer()"></div>
+
+<div class="tx-drawer" id="txDrawer" role="dialog" aria-modal="true">
+  <div class="tx-drawer-handle"></div>
+  <div class="tx-drawer-header">
+    <h2 class="tx-drawer-title" style="display:inline-flex;align-items:center;gap:8px;">
+      <animated-icons
+        src="/static/icons/cart-v1-46faf108.json"
+        trigger="loop"
+        attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#E07A52FF","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+        height="30" width="30"></animated-icons>
+      Tu pedido <span id="cartQtyBadge">0</span>
+    </h2>
+    <button class="tx-drawer-close" onclick="cerrarDrawer()">✕</button>
+  </div>
+
+  <form method="post" action="{{ url_for('pedidos.crear_pedido_futuro') }}"
+        id="formPedido" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
+    <input type="hidden" name="csrf_token"    value="{{ csrf_token() }}">
+    <input type="hidden" name="carrito_json"  id="hCarrito">
+    <input type="hidden" name="fecha_entrega" id="hFecha">
+    <input type="hidden" name="hora_recogida" id="hHora">
+    <input type="hidden" name="metodo_pago"   id="hMetodoPago" value="efectivo">
+    <input type="hidden" name="es_inmediato"  id="hEsInmediato" value="0">
+
+    <div class="tx-drawer-body" id="cartBody"></div>
+
+    <div class="tx-drawer-footer">
+
+      <div id="modoBanner" class="tx-modo-banner" style="display:none;">
+        <span id="modoIco" class="modo-ico"></span>
+        <div>
+          <strong id="modoBannerTitulo"></strong>
+          <div id="modoBannerDesc" style="font-size: var(--text-xs);margin-top:2px;opacity:.85;"></div>
+        </div>
+      </div>
+
+      <div id="seccionFecha" style="display:none;">
+        <div class="tx-fecha-wrap">
+          <label id="labelFecha" style="display:inline-flex;align-items:center;gap:6px;">
+            <animated-icons
+              src="/static/icons/calendar-v3-e55f9897.json"
+              trigger="loop"
+              attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+              height="18" width="18"></animated-icons>
+            ¿Cuándo quieres recoger?
+          </label>
+          <div class="tx-fecha-row">
+            <input type="date" id="uiFecha" onchange="onFechaChange()">
+            <select id="uiHora" onchange="onFechaChange()">
+              <option value="">— Hora —</option>
+            </select>
+          </div>
+          <div class="tx-fecha-warn" id="fechaWarn"></div>
+        </div>
+      </div>
+
+      <span class="tx-foot-label">Método de pago al recoger</span>
+      <div class="pago-grid">
+        <div class="pago-opt active" id="pago-efectivo" onclick="seleccionarPago('efectivo')">
+          <animated-icons src="/static/icons/dollar-symbol-46faf108.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons>
+          <span class="pago-lbl">Efectivo</span>
+        </div>
+        <div class="pago-opt" id="pago-tarjeta" onclick="seleccionarPago('tarjeta')">
+          <animated-icons src="/static/icons/credit-card-46faf108.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons>
+          <span class="pago-lbl">Tarjeta</span>
+        </div>
+        <div class="pago-opt" id="pago-transferencia" onclick="seleccionarPago('transferencia')">
+          <animated-icons src="/static/icons/internet-banking-a93fff45.json" trigger="loop" attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#559C27FF","background":"#FFFFFF"}}' height="30" width="30"></animated-icons>
+          <span class="pago-lbl">Transf.</span>
+        </div>
+      </div>
+      <div class="pago-info">Pagarás con <strong id="pagoTexto">efectivo</strong> al recoger</div>
+
+
+      <div class="tx-total-row">
+        <span>Total estimado</span>
+        <span class="tx-total-amount" id="cartTotal">$0.00</span>
+      </div>
+      <button type="button" class="btn-tx-confirm" id="btnConfirmar"
+              disabled onclick="confirmarPedido()" style="display:inline-flex;align-items:center;gap:8px;">
+        <animated-icons
+          src="/static/icons/magic-box-cc242f7a.json"
+          trigger="loop"
+          attributes='{"variationThumbColour":"#536DFE","variationName":"Two Tone","variationNumber":2,"numberOfGroups":2,"backgroundIsGroup":false,"strokeWidth":1.5,"defaultColours":{"group-1":"#000000","group-2":"#E07A52FF","background":"#FFFFFF"}}'
+          height="35" width="35"></animated-icons>
+        Confirmar pedido →
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="application/json" id="data-productos">{{ productos_json|safe }}</script>
+<script src="{{ url_for('static', filename='js/pedidos_tienda.js') }}"></script>
+{% endblock %}
